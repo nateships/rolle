@@ -1,0 +1,118 @@
+// Git hooks for rolle, run by hk (https://hk.jdx.dev).
+//
+// CI runs the same checks on all files (.github/workflows/ci.yml): the hooks
+// job runs the fast steps, and the check job runs the Go and frontend tools.
+//
+//   Enable once per clone:  hk install --mise   (mise run setup does this)
+//   Check every file:       hk check --all      (mise run hooks)
+//   Apply the fixers:       hk fix
+//
+// The tools come from mise.toml. The frontend steps run `aube exec` in
+// apps/desktop/frontend. Run `mise run setup` once to install its packages.
+//
+// pre-commit: a fixer that changes a file stops the commit, and nothing is
+// staged for you. Look at the change, stage it, and commit again.
+
+// The hk: modules come from the installed hk, so mise.toml has the only pin.
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+// Report every failing step, not only the first one.
+fail_fast = false
+
+exclude = Regex(#"^(apps/desktop/frontend/bindings/.*|apps/desktop/frontend/pnpm-lock\.yaml|docs/pnpm-lock\.yaml|docs/brand/.*|.*\.icns|.*\.min\.(js|css))$"#)
+
+// hk has no syntax check for YAML, TOML or JSON. yq selects the parser from
+// the file extension and fails on a file that it cannot parse.
+local function parses(files: Regex) = new Step {
+  glob = files
+  check = "yq '.' {{files}} > /dev/null"
+}
+
+// The desktop frontend gets its tools from its own packages.
+local aubeExec = List("aube", "exec")
+
+steps {
+  ["trailing-whitespace"] = Builtins.trailing_whitespace
+  ["end-of-file-fixer"] = Builtins.newlines
+  // Conflict markers fail the step on every run, also outside a merge.
+  ["check-merge-conflict"] = Builtins.check_merge_conflict
+  ["check-added-large-files"] = (Builtins.check_added_large_files) {
+    check { command { argv = List("hk", "util", "check-added-large-files", "--maxkb", "2048", "{{files}}") } }
+  }
+  ["check-yaml"] = parses(Regex(#"\.ya?ml$"#))
+  ["check-toml"] = parses(Regex(#"\.toml$"#))
+  // tsconfig.json and .oxlintrc.json have comments.
+  ["check-json"] = (parses(Regex(#"\.json$"#))) {
+    exclude = Regex(#"^apps/desktop/frontend/(tsconfig|\.oxlintrc)\.json$"#)
+  }
+
+  ["gofmt"] = Builtins.go_fmt
+  // go vet and golangci-lint read the full module when a Go file changes.
+  ["go-vet"] = Builtins.go_vet
+  ["golangci-lint"] = Builtins.golangci_lint
+
+  // No `prefix`: it would also wrap hk's own `hk util format-diff`, which
+  // `aube exec` cannot find.
+  ["oxfmt"] = (Builtins.oxfmt) {
+    glob = Regex(#"^apps/desktop/frontend/.*\.(ts|tsx|js|mjs|css|json)$"#)
+    workspace_indicator = ".oxfmtrc.json"
+    dir = "{{workspace}}"
+    check { command { argv = aubeExec + List("oxfmt", "--check", "--no-error-on-unmatched-pattern", "{{files}}") } }
+    check_diff { command { argv = List("hk", "util", "format-diff", "{{files}}", "--") + aubeExec + List("oxfmt", "--stdin-filepath", "{}") } }
+    fix { command { argv = aubeExec + List("oxfmt", "--write", "--no-error-on-unmatched-pattern", "{{files}}") } }
+  }
+  ["oxlint"] = (Builtins.ox_lint) {
+    glob = Regex(#"^apps/desktop/frontend/.*\.(ts|tsx|js|mjs)$"#)
+    workspace_indicator = ".oxlintrc.json"
+    dir = "{{workspace}}"
+    prefix = aubeExec
+    // No --deny-warnings: as in `aube run lint`, a warning does not fail.
+    check { command { argv = List("oxlint", "--format", "sarif", "{{files}}") } }
+    fix { command { argv = List("oxlint", "--fix", "{{files}}") } }
+  }
+  // Types are cross-file, so tsc checks the full project when a TS file
+  // changes.
+  ["tsc"] = (Builtins.tsc) {
+    glob = Regex(#"^apps/desktop/frontend/.*\.(ts|tsx)$"#)
+    dir = "{{workspace}}"
+    prefix = aubeExec
+    check { command = new Command { argv = List("tsc", "--noEmit") } }
+  }
+
+  // The correctness of the workflows; shellcheck checks the run: blocks.
+  ["actionlint"] = Builtins.actionlint
+  // The security of the workflows. Offline: the audits are static and need
+  // no token.
+  ["zizmor"] {
+    glob = Regex(#"^\.github/workflows/.*\.ya?ml$"#)
+    check = "zizmor --offline {{files}}"
+  }
+
+  // Spell check, report only: fix the source. _typos.toml has the allowlist
+  // and the excludes; --force-exclude applies them to named files. It also
+  // gets binary files, for their names.
+  ["typos"] = (Builtins.typos) {
+    types = null
+    allow_binary = true
+    check = "typos --force-exclude {{files}}"
+    check_diff = null
+    fix = null
+  }
+}
+
+hooks {
+  ["pre-commit"] {
+    fix = true
+    stash = "git"
+    stage = false
+    fail_on_fix = true
+  }
+  // release-please reads the commit subjects, so they follow Conventional
+  // Commits: feat(cli): ..., fix(app): ..., docs: ..., chore: ...
+  ["commit-msg"] {
+    steps {
+      ["conventional-commit"] = Builtins.check_conventional_commit
+    }
+  }
+}
