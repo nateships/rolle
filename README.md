@@ -76,7 +76,7 @@ Tools come from [mise](https://mise.jdx.dev). Frontend and docs packages use [au
 ```sh
 mise run check              # go vet, lint, tests
 mise run check:frontend     # typecheck, lint, format, tests
-mise run hooks              # every pre-commit hook on the whole tree
+mise run hooks              # every git hook check on the whole tree
 mise run desktop            # the desktop app in dev mode
 mise run desktop:demo       # the same, on fictional data
 mise run cli -- <args>      # the CLI from source, for example: mise run cli -- integration list

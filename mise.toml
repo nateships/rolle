@@ -4,7 +4,8 @@ golangci-lint = "2.15.0"
 node = "26"
 aube = "2.11.2"
 "go:github.com/wailsapp/wails/v3/cmd/wails3" = "v3.1.0"
-prek = "0.6.0"        # git hooks, also run in CI
+hk = "2.15.0"         # git hooks (hk.pkl), also run in CI
+yq = "4.54.3"         # YAML, TOML and JSON syntax checks of hk.pkl
 actionlint = "1.7.12" # workflow correctness
 shellcheck = "0.11.0" # backs actionlint's run: blocks
 zizmor = "1.33.1"     # workflow security audit
@@ -30,7 +31,7 @@ dir = "apps/desktop/frontend"
 [tasks.setup]
 description = "Install frontend dependencies and git hooks"
 depends = ["setup:frontend"]
-run = "prek install"
+run = "hk install --mise"
 
 [tasks."check:frontend"]
 description = "Typecheck, lint, format-check, and test the desktop frontend"
@@ -45,8 +46,8 @@ run = [
 ]
 
 [tasks.hooks]
-description = "Run every git hook on the whole tree"
-run = "prek run --all-files"
+description = "Run every check of hk.pkl on the whole tree"
+run = "hk check --all"
 
 [tasks.check]
 description = "Vet, lint, and test the module"
