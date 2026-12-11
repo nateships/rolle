@@ -2,7 +2,7 @@
 go = "1.27.4"
 golangci-lint = "2.15.0"
 node = "26"
-aube = "2.11.2"
+aube = "2.11.3"
 "go:github.com/wailsapp/wails/v3/cmd/wails3" = "v3.1.0"
 hk = "2.15.0"         # git hooks (hk.pkl), also run in CI
 yq = "4.54.3"         # YAML, TOML and JSON syntax checks of hk.pkl
