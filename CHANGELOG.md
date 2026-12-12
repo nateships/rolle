@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.21.1](https://github.com/nateships/rolle/compare/v0.21.0...v0.21.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** update aws-sdk-go-v2 monorepo ([#505](https://github.com/nateships/rolle/issues/505)) ([cbdac44](https://github.com/nateships/rolle/commit/cbdac44289fa3fa55d8aa1fb97c06ac5ff9f0c87))
+* **deps:** update aws-sdk-go-v2 monorepo ([#510](https://github.com/nateships/rolle/issues/510)) ([1f16c77](https://github.com/nateships/rolle/commit/1f16c7786e4733a6dcd8a643f6f25f0965117836))
+* **deps:** update aws-sdk-go-v2 monorepo ([#523](https://github.com/nateships/rolle/issues/523)) ([bb67068](https://github.com/nateships/rolle/commit/bb670682114a2a277697477d5e9f1097ed27b536))
+* **deps:** update dependency motion to v15 ([#520](https://github.com/nateships/rolle/issues/520)) ([a0d7e0f](https://github.com/nateships/rolle/commit/a0d7e0f812412f2a7584648db716703a6abd99cc))
+* **deps:** update module github.com/aws/aws-sdk-go-v2/config to v1.33.26 ([#528](https://github.com/nateships/rolle/issues/528)) ([d391106](https://github.com/nateships/rolle/commit/d39110698dec6eb2e1b820c3d59818addfed6bbc))
+* **deps:** update module golang.org/x/sys to v0.51.0 ([#529](https://github.com/nateships/rolle/issues/529)) ([33c13a3](https://github.com/nateships/rolle/commit/33c13a3e9f17700c17a2a0324f5e6c84bb0a54e9))
+
 ## [0.21.0](https://github.com/nateships/rolle/compare/v0.20.1...v0.21.0) (2026-11-27)
 
 
