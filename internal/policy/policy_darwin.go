@@ -9,8 +9,9 @@ import (
 	"syscall"
 )
 
-// managedDir is where macOS puts the preferences of installed profiles.
-const managedDir = "/Library/Managed Preferences"
+// managedDir is where macOS puts the preferences of installed profiles. It is
+// a variable so that a test can point it at an empty folder.
+var managedDir = "/Library/Managed Preferences"
 
 // sources lists the profile files: the one for the computer, then the one for
 // the current user, which wins.

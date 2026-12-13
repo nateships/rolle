@@ -17,6 +17,7 @@ import (
 
 	"github.com/nateships/rolle/internal/aws"
 	"github.com/nateships/rolle/internal/core"
+	"github.com/nateships/rolle/internal/policy"
 	"github.com/nateships/rolle/internal/secrets"
 )
 
@@ -26,7 +27,8 @@ const (
 )
 
 // fakeHome points every home-relative lookup at an empty directory so tests
-// never read the real ~/.aws, ~/.azure, gcloud, or Leapp files. It returns
+// never read the real ~/.aws, ~/.azure, gcloud, or Leapp files. It also
+// removes the configuration profile of the computer from Default. It returns
 // the directory.
 func fakeHome(t *testing.T) string {
 	t.Helper()
@@ -44,6 +46,9 @@ func fakeHome(t *testing.T) string {
 	t.Setenv("AZURE_CONFIG_DIR", "")
 	t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", "")
 	t.Setenv("LEAPP_HOME", filepath.Join(home, ".Leapp"))
+	old := loadPolicy
+	loadPolicy = func() policy.Policy { return policy.Policy{} }
+	t.Cleanup(func() { loadPolicy = old })
 	return home
 }
 

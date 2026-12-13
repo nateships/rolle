@@ -33,3 +33,14 @@ func TestTrustedAcceptsRootFile(t *testing.T) {
 		t.Fatal("trusted(/etc/hosts) = false")
 	}
 }
+
+// Load reads managedDir. The test points it at an empty folder, so a profile
+// on this computer does not change the result.
+func TestLoadWithoutProfileIsEmpty(t *testing.T) {
+	old := managedDir
+	managedDir = t.TempDir()
+	t.Cleanup(func() { managedDir = old })
+	if p := Load(); !p.Empty() {
+		t.Fatalf("policy = %+v", p)
+	}
+}
