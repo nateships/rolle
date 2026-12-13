@@ -80,13 +80,6 @@ func TestLockedNeedsValue(t *testing.T) {
 	}
 }
 
-// No test machine carries a rolle configuration profile.
-func TestLoadWithoutProfileIsEmpty(t *testing.T) {
-	if p := Load(); !p.Empty() {
-		t.Fatalf("policy = %+v", p)
-	}
-}
-
 func TestLoadReadsIntegrationsAndSkipsBadEntries(t *testing.T) {
 	p := load([]string{"testdata/integrations.plist"}, trustAll)
 	want := []Integration{

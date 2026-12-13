@@ -49,6 +49,10 @@ type Service struct {
 	Policy func() policy.Policy
 }
 
+// loadPolicy reads the organization's profile. Tests replace it, so that they
+// do not read the profile of the computer.
+var loadPolicy = policy.Load
+
 // Default builds a Service with production paths.
 func Default() (*Service, error) {
 	awsPath, err := awsconfig.DefaultPath()
@@ -68,7 +72,7 @@ func Default() (*Service, error) {
 		// Not ROLLE_CACHE_DIR: the desktop app and a credential_process call
 		// can see different values, and both must use one lock file.
 		LockDir: filepath.Join(paths.CacheDir(), "locks"),
-		Policy:  policy.Load,
+		Policy:  loadPolicy,
 	}
 	// A shell can point GOOGLE_APPLICATION_CREDENTIALS at a file in this
 	// folder. rolle must not read that file as the user's credentials.
