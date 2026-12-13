@@ -79,9 +79,9 @@
   --border: #d6d0c4;
   --input: #cfc8bb;
   --ring: #244cff;
-  --chart-1: #244cff;
-  --chart-2: #ff7900;
-  --chart-3: #00ce78;
+  --chart-1: var(--color-brand-blue);
+  --chart-2: var(--color-brand-orange);
+  --chart-3: var(--color-brand-green);
   --chart-4: #8a8f99;
   --chart-5: #d6d0c4;
   --radius: 0.5rem;
@@ -117,9 +117,9 @@
   --border: #3f4248;
   --input: #444850;
   --ring: #8ba9ff;
-  --chart-1: #244cff;
-  --chart-2: #ff7900;
-  --chart-3: #00ce78;
+  --chart-1: var(--color-brand-blue);
+  --chart-2: var(--color-brand-orange);
+  --chart-3: var(--color-brand-green);
   --chart-4: #5c626c;
   --chart-5: #3f4248;
   --sidebar: #181a1e;
