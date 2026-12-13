@@ -6,3 +6,7 @@ linters:
         - fmt.Fprint
         - fmt.Fprintf
         - fmt.Fprintln
+    # The default set plus ST1000: each package has a comment that says what
+    # the package is for.
+    staticcheck:
+      checks: ["all", "-ST1003", "-ST1016", "-ST1020", "-ST1021", "-ST1022"]

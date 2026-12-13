@@ -1,4 +1,4 @@
-"""Build rolle wordmark outlines. Requires fonttools==4.65.0; no runtime fonts.
+"""Build rolle wordmark outlines. Requires the fonttools of requirements.txt; no runtime fonts.
 
 Usage: python build_wordmark.py FONT_TTF STACK_SVG OUTPUT_DIRECTORY
 The unmodified font is MuseoModerno at weight 700. Only the logo's r is custom.
