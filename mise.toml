@@ -1,6 +1,6 @@
 [tools]
 go = "1.27.5"
-golangci-lint = "2.15.0"
+golangci-lint = "2.16.0"
 node = "26"
 aube = "2.11.3"
 "go:github.com/wailsapp/wails/v3/cmd/wails3" = "v3.1.0"
