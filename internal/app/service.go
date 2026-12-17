@@ -424,7 +424,8 @@ func (s *Service) signOutSSO(w *core.Workspace, in *core.Integration) ([]error, 
 }
 
 // SyncSSO discovers accounts and roles and adds a session for each new role.
-// Existing sessions are kept. Sessions whose role disappeared are removed.
+// Existing sessions are kept, and follow a new name of their account.
+// Sessions whose role disappeared are removed.
 func (s *Service) SyncSSO(ctx context.Context, ref string) ([]core.Session, error) {
 	w, err := s.Load()
 	if err != nil {
@@ -468,10 +469,10 @@ func (s *Service) SyncSSO(ctx context.Context, ref string) ([]core.Session, erro
 		acct, role := f.acct, f.role
 		seen[acct.ID+"/"+role.Name] = true
 		if have := findSSORole(w, in.ID, acct.ID, role.Name); have != nil {
-			// A session from before the field, or renamed by hand, may carry
-			// a guessed account name. Identity Center has the true one.
-			if have.AWS.AccountName != acct.Name {
-				have.AWS.AccountName = acct.Name
+			// Identity Center has the true account name. The stored name is
+			// old after an account rename. The stored name of a session from
+			// before the field is a guess.
+			if have.AWS.AccountName != acct.Name && setAccountName(w, have, acct.Name) {
 				corrected++
 			}
 			continue
@@ -507,6 +508,27 @@ func (s *Service) SyncSSO(ctx context.Context, ref string) ([]core.Session, erro
 		return added, s.Save(w)
 	}
 	return added, nil
+}
+
+// setAccountName records the name Identity Center gives the account of sess.
+// A session that still carries its built name gets the new built name. A
+// session renamed by hand keeps its name. When another session has the new
+// built name, sess does not change, and the next sync tries again.
+// setAccountName reports whether sess changed.
+func setAccountName(w *core.Workspace, sess *core.Session, name string) bool {
+	old := sess.AWS.AccountName
+	built := sess.Name == ssoName(w, sess.AWS)
+	sess.AWS.AccountName = name
+	if !built {
+		return true
+	}
+	next := ssoName(w, sess.AWS)
+	if checkSessionName(w, next, sess.ID) != nil {
+		sess.AWS.AccountName = old
+		return false
+	}
+	sess.Name = next
+	return true
 }
 
 // findSSORole returns the session of a portal's account and permission set, or nil.
