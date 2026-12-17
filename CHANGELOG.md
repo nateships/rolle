@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.3](https://github.com/nateships/rolle/compare/v0.21.2...v0.21.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* repair a session name from before an account rename ([#562](https://github.com/nateships/rolle/issues/562)) ([bb38a16](https://github.com/nateships/rolle/commit/bb38a16a3fd26d406131319260fad43f94b2a1b9))
+
 ## [0.21.2](https://github.com/nateships/rolle/compare/v0.21.1...v0.21.2) (2026-12-17)
 
 
