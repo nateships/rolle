@@ -28,8 +28,8 @@ func elevatedSwap(staged, target string) error {
 // the old Contents folder moves back.
 //
 // First the old Contents folder moves aside into a new folder next to the
-// staging folder. The updater deletes the staging folder when it downloads
-// again, so the old Contents folder must not be in it. The new folder is on
+// staging folder. The next install deletes the staging folder, so the old
+// Contents folder must not be in it. The new folder is on
 // the volume of staged, so a first move that works shows that the second
 // move stays on one volume. If the first move fails, for example across
 // volumes, nothing changed, and the swap falls back to elevatedSwap, which

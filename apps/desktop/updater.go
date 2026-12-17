@@ -17,7 +17,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -68,6 +67,10 @@ func isDevBuild() bool {
 	return version.Version == "" || strings.Contains(version.Version, "dev")
 }
 
+// releaseFeed is the provider that setupUpdater gives the updater.
+// installStaged downloads from it.
+var releaseFeed *channelProvider
+
 // setupUpdater configures self-updates. Dev builds skip it: there is nothing
 // to compare against and no manifest to fetch. Background checks run on a
 // ticker here, not in the Wails updater, so the AutoUpdateOff setting is read
@@ -84,9 +87,10 @@ func setupUpdater(a *application.App, svc *app.Service) error {
 	if err != nil {
 		return err
 	}
+	releaseFeed = &channelProvider{settings: svc.Settings, key: key, store: svc}
 	cfg := updater.Config{
 		CurrentVersion: strings.TrimPrefix(version.Version, "v"),
-		Providers:      []updater.Provider{&channelProvider{settings: svc.Settings, key: key, store: svc}},
+		Providers:      []updater.Provider{releaseFeed},
 		PublicKey:      key,
 	}
 	if err := a.Updater.Init(cfg); err != nil {
@@ -285,9 +289,12 @@ func (r *RolleService) InstallUpdate() error {
 // folder holds the new Contents folder.
 var installMu sync.Mutex
 
-// installStaged downloads and verifies the release like the updater does,
-// then puts the staged file in place of target through swap and relaunches.
-// A second call while one runs returns an error.
+// installStaged downloads and verifies the release into the staging folder
+// of the account, then puts the staged file in place of target through swap
+// and relaunches. It does not use the download of the updater, which stages
+// next to target: the account cannot always write there, and then the
+// download fails before the administrator prompt. A second call while one
+// runs returns an error.
 func (r *RolleService) installStaged(target string, swap func(staged, target string) error) error {
 	if !installMu.TryLock() {
 		return errors.New("an update is already installing")
@@ -303,26 +310,25 @@ func (r *RolleService) installStaged(target string, swap func(staged, target str
 	if rel == nil {
 		return errors.New("no update available")
 	}
-	if err := u.DownloadAndInstall(ctx); err != nil {
+	dir, err := stageDir()
+	if err != nil {
 		return err
 	}
-	staged := u.DownloadedPath()
-	if staged == "" {
-		return errors.New("update: nothing staged")
+	staged, err := stageRelease(ctx, releaseFeed, releaseFeed.key, rel, dir)
+	if err != nil {
+		return err
 	}
 	// The manifest signature covers the artifact bytes but not the version
 	// or the platform. Check them on the staged file.
-	if err := checkStaged(runtime.GOOS, staged, rel.Version); err != nil {
-		return err
+	if err = checkStaged(runtime.GOOS, staged, rel.Version); err == nil {
+		debug.Logf("updater", "replacing %s from %s", target, staged)
+		err = swap(staged, target)
 	}
-	debug.Logf("updater", "replacing %s from %s", target, staged)
-	if err := swap(staged, target); err != nil {
+	// The swap copied or moved the staged file, or the install failed. The
+	// staging folder is garbage in each case.
+	_ = os.RemoveAll(dir)
+	if err != nil {
 		return err
-	}
-	// The swap copied or moved the staged file, so the staging directory is
-	// now garbage. The updater's helper removes it on the normal path.
-	if dir := filepath.Dir(staged); strings.HasPrefix(filepath.Base(dir), "wails-update-") {
-		_ = os.RemoveAll(dir)
 	}
 	if err := relaunchAfterExit(target); err != nil {
 		debug.Logf("updater", "relaunch: %v", err)
