@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.21.5](https://github.com/nateships/rolle/compare/v0.21.4...v0.21.5) (2026-12-17)
+
+
+### Bug Fixes
+
+* **deps:** update aws-sdk-go-v2 monorepo ([#570](https://github.com/nateships/rolle/issues/570)) ([d58df6c](https://github.com/nateships/rolle/commit/d58df6ca31c4b3961f474867c6cffefe2d5d486d))
+* **deps:** update module golang.org/x/mod to v0.44.0 ([#571](https://github.com/nateships/rolle/issues/571)) ([e90242f](https://github.com/nateships/rolle/commit/e90242f1a00ba53093bb4444233bbc3531f243b3))
+
 ## [0.21.4](https://github.com/nateships/rolle/compare/v0.21.3...v0.21.4) (2026-12-17)
 
 
