@@ -472,7 +472,7 @@ func (s *Service) SyncSSO(ctx context.Context, ref string) ([]core.Session, erro
 			// Identity Center has the true account name. The stored name is
 			// old after an account rename. The stored name of a session from
 			// before the field is a guess.
-			if have.AWS.AccountName != acct.Name && setAccountName(w, have, acct.Name) {
+			if setAccountName(w, have, acct.Name) {
 				corrected++
 			}
 			continue
@@ -511,18 +511,20 @@ func (s *Service) SyncSSO(ctx context.Context, ref string) ([]core.Session, erro
 }
 
 // setAccountName records the name Identity Center gives the account of sess.
-// A session that still carries its built name gets the new built name. A
-// session renamed by hand keeps its name. When another session has the new
-// built name, sess does not change, and the next sync tries again.
+// A session that carries a built name gets the new built name. A built name
+// is an account label, a "/", and the label of the permission set. The
+// account label can be older than the stored account name, because an
+// earlier version recorded a new account name and kept the session name. A
+// session with any other name keeps its name. When another session has the
+// new built name, sess does not change, and the next sync tries again.
 // setAccountName reports whether sess changed.
 func setAccountName(w *core.Workspace, sess *core.Session, name string) bool {
 	old := sess.AWS.AccountName
-	built := sess.Name == ssoName(w, sess.AWS)
 	sess.AWS.AccountName = name
-	if !built {
-		return true
-	}
 	next := ssoName(w, sess.AWS)
+	if sess.Name == next || !strings.HasSuffix(sess.Name, "/"+roleLabel(w, sess.AWS.RoleName)) {
+		return old != name
+	}
 	if checkSessionName(w, next, sess.ID) != nil {
 		sess.AWS.AccountName = old
 		return false
