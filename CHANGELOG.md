@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.21.2](https://github.com/nateships/rolle/compare/v0.21.1...v0.21.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **deps:** update aws-sdk-go-v2 monorepo ([#549](https://github.com/nateships/rolle/issues/549)) ([56a59e6](https://github.com/nateships/rolle/commit/56a59e65a0d006ecf0664af064f96de6e5ac0b58))
+* **deps:** update aws-sdk-go-v2 monorepo ([#555](https://github.com/nateships/rolle/issues/555)) ([1947362](https://github.com/nateships/rolle/commit/19473620cda405710c28aa5bf30264a2adef5bda))
+* follow an AWS account rename on sync ([#559](https://github.com/nateships/rolle/issues/559)) ([1498d40](https://github.com/nateships/rolle/commit/1498d40877a0f49af6fbfdaaac768e55cd21e635))
+
 ## [0.21.1](https://github.com/nateships/rolle/compare/v0.21.0...v0.21.1) (2026-12-12)
 
 
