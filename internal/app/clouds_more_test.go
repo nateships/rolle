@@ -77,7 +77,9 @@ func writeCLITokenCache(t *testing.T, home string, expires time.Time) {
 // serves one account with the roles in roles and issues fixed credentials.
 type fakeSSO struct {
 	roles []string
-	calls int
+	// accountName is the name of the account. Empty means "Acme".
+	accountName string
+	calls       int
 	// tokenStatus is the OIDC /token reply: 0 or 200 issues a fresh access
 	// token, 400 refuses the refresh token, 500 fails the request with an
 	// error the SDK does not retry, so a fault costs one call.
@@ -113,7 +115,11 @@ func (f *fakeSSO) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	switch r.URL.Path {
 	case "/assignment/accounts":
-		fmt.Fprint(w, `{"accountList":[{"accountId":"111111111111","accountName":"Acme","emailAddress":"ops@acme.example"}]}`)
+		name := f.accountName
+		if name == "" {
+			name = "Acme"
+		}
+		fmt.Fprintf(w, `{"accountList":[{"accountId":"111111111111","accountName":%q,"emailAddress":"ops@acme.example"}]}`, name)
 	case "/assignment/roles":
 		var roles []string
 		for _, name := range f.roles {
@@ -277,6 +283,68 @@ func TestSyncSSOAddsAndRemovesRoles(t *testing.T) {
 	}
 	if _, err := s.SyncSSO(context.Background(), "missing"); !errors.Is(err, core.ErrNotFound) {
 		t.Fatalf("unknown integration: %v", err)
+	}
+}
+
+func TestSyncSSOFollowsAnAccountRename(t *testing.T) {
+	home := fakeHome(t)
+	writeCLITokenCache(t, home, time.Now().Add(2*time.Hour))
+	f := startFakeSSO(t, "Admin", "ReadOnly", "Billing")
+	s := testService(t)
+	if _, err := s.ImportAWSSSO(context.Background(), "acme", portalURL, "us-east-1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RenameSession("Acme/ReadOnly", "read prod"); err != nil {
+		t.Fatal(err)
+	}
+	// Another session has the name that Billing gets after the rename.
+	if _, err := s.AddIAMUser(AddIAMUserInput{Name: "Acme Prod/Billing", Region: "us-east-1", Key: aws.AccessKey{AccessKeyID: "AKIA", SecretAccessKey: "secret"}}); err != nil {
+		t.Fatal(err)
+	}
+	sessions := func() map[string]string {
+		w, err := s.Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]string{}
+		for _, sess := range w.Sessions {
+			if sess.Kind == core.KindAWSSSORole {
+				out[sess.AWS.RoleName] = sess.Name + " (" + sess.AWS.AccountName + ")"
+			}
+		}
+		return out
+	}
+
+	f.accountName = "Acme Prod"
+	if _, err := s.SyncSSO(context.Background(), "acme"); err != nil {
+		t.Fatal(err)
+	}
+	// A built name follows the account. A name set by hand stays. A name
+	// that another session has waits for the next sync.
+	got := sessions()
+	if got["Admin"] != "Acme Prod/Admin (Acme Prod)" || got["ReadOnly"] != "read prod (Acme Prod)" || got["Billing"] != "Acme/Billing (Acme)" {
+		t.Fatalf("after the account rename: %v", got)
+	}
+	if err := s.RenameSession("Acme Prod/Billing", "billing user"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SyncSSO(context.Background(), "acme"); err != nil {
+		t.Fatal(err)
+	}
+	if got := sessions(); got["Billing"] != "Acme Prod/Billing (Acme Prod)" {
+		t.Fatalf("after the name is free: %v", got)
+	}
+
+	// An alias names the account, so a rename changes no session name.
+	if err := s.SetAlias(AliasAccount, "111111111111", "Prod"); err != nil {
+		t.Fatal(err)
+	}
+	f.accountName = "Acme Production"
+	if _, err := s.SyncSSO(context.Background(), "acme"); err != nil {
+		t.Fatal(err)
+	}
+	if got := sessions(); got["Admin"] != "Prod/Admin (Acme Production)" {
+		t.Fatalf("with an alias: %v", got)
 	}
 }
 
