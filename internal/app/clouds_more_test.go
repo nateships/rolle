@@ -348,6 +348,46 @@ func TestSyncSSOFollowsAnAccountRename(t *testing.T) {
 	}
 }
 
+func TestSyncSSORepairsANameFromBeforeAnAccountRename(t *testing.T) {
+	home := fakeHome(t)
+	writeCLITokenCache(t, home, time.Now().Add(2*time.Hour))
+	f := startFakeSSO(t, "Admin", "ReadOnly")
+	s := testService(t)
+	if _, err := s.ImportAWSSSO(context.Background(), "acme", portalURL, "us-east-1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RenameSession("Acme/ReadOnly", "read prod"); err != nil {
+		t.Fatal(err)
+	}
+	// An earlier version recorded the new account name on a sync and kept
+	// the session names.
+	w, err := s.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range w.Sessions {
+		w.Sessions[i].AWS.AccountName = "Acme Prod"
+	}
+	if err := s.Save(w); err != nil {
+		t.Fatal(err)
+	}
+
+	f.accountName = "Acme Prod"
+	if _, err := s.SyncSSO(context.Background(), "acme"); err != nil {
+		t.Fatal(err)
+	}
+	if w, err = s.Load(); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, sess := range w.Sessions {
+		got[sess.AWS.RoleName] = sess.Name
+	}
+	if got["Admin"] != "Acme Prod/Admin" || got["ReadOnly"] != "read prod" {
+		t.Fatalf("after the sync: %v", got)
+	}
+}
+
 func TestStartSSORoleWritesProfileAndStopClears(t *testing.T) {
 	home := fakeHome(t)
 	writeCLITokenCache(t, home, time.Now().Add(2*time.Hour))
