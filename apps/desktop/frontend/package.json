@@ -43,7 +43,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "jsdom": "31.3.0",
     "oxfmt": "0.82.0",
-    "oxlint": "1.97.0",
+    "oxlint": "1.98.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vite": "8.4.3",
