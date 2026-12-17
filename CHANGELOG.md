@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.4](https://github.com/nateships/rolle/compare/v0.21.3...v0.21.4) (2026-12-17)
+
+
+### Bug Fixes
+
+* stage an update in the cache folder of the account ([#568](https://github.com/nateships/rolle/issues/568)) ([8d5d68d](https://github.com/nateships/rolle/commit/8d5d68d606f1299651eb4b3e96aa033e67013a71))
+
 ## [0.21.3](https://github.com/nateships/rolle/compare/v0.21.2...v0.21.3) (2026-12-17)
 
 
