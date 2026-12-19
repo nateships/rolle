@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.6](https://github.com/nateships/rolle/compare/v0.21.5...v0.21.6) (2026-12-19)
+
+
+### Bug Fixes
+
+* **deps:** update module golang.org/x/term to v0.49.0 ([#573](https://github.com/nateships/rolle/issues/573)) ([0f0c690](https://github.com/nateships/rolle/commit/0f0c690cdb51715d725362cd004f89a11a429a2e))
+
 ## [0.21.5](https://github.com/nateships/rolle/compare/v0.21.4...v0.21.5) (2026-12-17)
 
 
