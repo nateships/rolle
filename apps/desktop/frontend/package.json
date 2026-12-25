@@ -42,7 +42,7 @@
     "@vitejs/plugin-react": "6.4.0",
     "@vitest/coverage-v8": "5.1.2",
     "jsdom": "31.3.0",
-    "oxfmt": "0.83.0",
+    "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
