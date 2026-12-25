@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.21.6](https://github.com/nateships/rolle/compare/v0.21.5...v0.21.6) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** update aws-sdk-go-v2 monorepo ([#603](https://github.com/nateships/rolle/issues/603)) ([91e566e](https://github.com/nateships/rolle/commit/91e566edd8892a4af97224c89a8ecd90d464a61d))
+* **deps:** update module github.com/zalando/go-keyring to v0.2.9 ([#594](https://github.com/nateships/rolle/issues/594)) ([748bd4b](https://github.com/nateships/rolle/commit/748bd4b22f5a755ae1dc2a81a37c6a6b3152a951))
+* **deps:** update module golang.org/x/term to v0.49.0 ([#573](https://github.com/nateships/rolle/issues/573)) ([0f0c690](https://github.com/nateships/rolle/commit/0f0c690cdb51715d725362cd004f89a11a429a2e))
+* **desktop:** match the Linux window to its launcher ([#585](https://github.com/nateships/rolle/issues/585)) ([913554e](https://github.com/nateships/rolle/commit/913554ec7d96caa87864510529ceb34b7d952ae3))
+* **desktop:** start the expiry notices after the notification service ([#586](https://github.com/nateships/rolle/issues/586)) ([8e9189b](https://github.com/nateships/rolle/commit/8e9189be5dd9c3285a909b2ff8c49b3eac3a637f))
+
 ## [0.21.5](https://github.com/nateships/rolle/compare/v0.21.4...v0.21.5) (2026-12-17)
 
 
