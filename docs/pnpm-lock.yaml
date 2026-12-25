@@ -10,7 +10,7 @@ importers:
     dependencies:
       blume:
         specifier: ^2.0.0
-        version: 2.3.0(@shikijs/themes@4.6.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@vercel/functions@3.13.0)(csstype@3.2.4)(prettier@3.10.3)(vite@8.4.4(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1))(yaml@2.9.1)
+        version: 2.3.2(@shikijs/themes@4.6.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@vercel/functions@3.13.0)(csstype@3.2.4)(prettier@3.10.3)(vite@8.4.4(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1))(yaml@2.9.1)
 
 packages:
 
@@ -1746,8 +1746,8 @@ packages:
   bindings@1.5.0:
     resolution: {integrity: sha512-p2q/t/mhvuOj/UeLlV6566GD/guowlr0hHxClI0W9m7MWYkL1F0hLo+0Aexs9HSPCtR1SXQ0TD3MMKrXZajbiQ==}
 
-  blume@2.3.0:
-    resolution: {integrity: sha512-35S/AndKwBa7P14m9FFPYG+zl1PtJhdZ6ItsWXmqZZYNfC5+tuZ24/G38gqg4UWnrjmtUpaBisunPD+XZ/h+sw==}
+  blume@2.3.2:
+    resolution: {integrity: sha512-vMjheOLoGjjJ4GGiluje2ZeBEdBIY2f4xBpqpwET4rr6WGucYtZ9iSyehHGS0dzIewm4I52K+WID/AZXXsj0nQ==}
     engines: {node: '>=22.19.0'}
     hasBin: true
     peerDependencies:
@@ -5338,7 +5338,7 @@ snapshots:
     dependencies:
       file-uri-to-path: 1.0.0
 
-  blume@2.3.0(@shikijs/themes@4.6.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@vercel/functions@3.13.0)(csstype@3.2.4)(prettier@3.10.3)(vite@8.4.4(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1))(yaml@2.9.1):
+  blume@2.3.2(@shikijs/themes@4.6.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@vercel/functions@3.13.0)(csstype@3.2.4)(prettier@3.10.3)(vite@8.4.4(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1))(yaml@2.9.1):
     dependencies:
       '@astrojs/check': 0.9.12(prettier@3.10.3)(typescript@6.0.3)
       '@astrojs/markdown-satteri': 0.4.10
