@@ -8,7 +8,7 @@
     "security:gomodIndirectSecurityUpdates",
   ],
   "timezone": "America/New_York",
-  "minimumReleaseAge": "7 days",
+  "minimumReleaseAge": "3 days",
   "internalChecksFilter": "strict",
   "labels": ["renovate"],
   "assignees": ["nateships"],
