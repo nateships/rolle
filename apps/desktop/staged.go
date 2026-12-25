@@ -11,7 +11,8 @@ import (
 	"strings"
 )
 
-// bundleID is the CFBundleIdentifier of the rolle app.
+// bundleID is the CFBundleIdentifier of the rolle app, and its application ID
+// on Linux.
 const bundleID = "com.getrolle.app"
 
 // checkStaged makes sure that the staged update is the right kind of file
