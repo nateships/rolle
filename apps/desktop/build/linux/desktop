@@ -8,4 +8,4 @@ Terminal=false
 Type=Application
 Icon=rolle
 Categories=Utility;
-StartupWMClass=rolle
+StartupWMClass=com.getrolle.app
