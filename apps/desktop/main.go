@@ -9,6 +9,7 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -190,6 +191,11 @@ func main() {
 		log.Println("updater:", err)
 	}
 
+	// Wails starts the services inside Run and reports this event after them.
+	started := make(chan struct{})
+	start := sync.OnceFunc(func() { close(started) })
+	a.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) { start() })
+
 	// Renew or deactivate expired sessions, now and every 30 seconds. Refresh
 	// saves, and so notifies the UI, only when a session changed. A write by
 	// another process (the CLI, a second app) changes the file but not this
@@ -211,6 +217,9 @@ func main() {
 				}
 			}
 		}
+		// The first tick can send a notice at once, and a send before the
+		// notification service has started crashes the app on Linux.
+		<-started
 		alerts := newNotifier(notify, tr.onNotification)
 		w, _ := svc.Refresh()
 		st := settingsOf(w)
