@@ -127,6 +127,11 @@ func main() {
 			ApplicationShouldTerminateAfterLastWindowClosed: false,
 			ActivationPolicy: dockPolicy(st.HideDock),
 		},
+		// The desktop matches the window to its launcher by this ID, so it must
+		// equal StartupWMClass in build/linux/desktop.
+		Linux: application.LinuxOptions{
+			ApplicationID: bundleID,
+		},
 	})
 
 	window := a.Window.NewWithOptions(application.WebviewWindowOptions{
