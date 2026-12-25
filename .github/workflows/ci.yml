@@ -64,6 +64,10 @@ jobs:
       - name: Bindings are committed
         if: runner.os == 'Linux'
         run: git diff --exit-code -- apps/desktop/frontend/bindings
+      # Nothing above opens the app. This installs the deb and starts the app
+      # the way its launcher does.
+      - if: runner.os == 'Linux'
+        run: mise run desktop:launch-test
 
   # Capslock reports which capabilities (network, exec, files, ...) each Go
   # package reaches through its whole dependency graph. The job fails when the
