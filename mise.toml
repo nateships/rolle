@@ -73,6 +73,11 @@ description = "Build the desktop app"
 run = "wails3 build"
 dir = "apps/desktop"
 
+[tasks."desktop:launch-test"]
+description = "Linux: build and install the deb, then check that the app opens (demo data, virtual display)"
+run = "wails3 task linux:launch-test"
+dir = "apps/desktop"
+
 [tasks.docs]
 description = "Run the docs site locally"
 run = ["aube install", "aube run dev"]

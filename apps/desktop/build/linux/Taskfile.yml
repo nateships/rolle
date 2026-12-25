@@ -190,6 +190,17 @@ tasks:
       - rm -f build/cli/rolle
       - mv "{{.BIN_DIR}}/rolle-x86_64.AppImage" "{{.BIN_DIR}}/{{.APP_NAME}}-linux-amd64.AppImage"
 
+  # The deb must be installed for the test, so this installs it on the machine.
+  launch-test:
+    summary: Build and install the deb, then check that the app opens
+    platforms: [linux]
+    cmds:
+      - task: release:cli
+      - task: create:deb
+      - rm -f build/cli/rolle
+      - sudo apt-get install -y --reinstall --allow-downgrades "{{.ROOT_DIR}}/{{.BIN_DIR}}/{{.APP_NAME}}.deb" xvfb xauth xdotool x11-utils dbus-daemon
+      - xvfb-run -a dbus-run-session -- build/linux/launch-test.sh
+
   release:cli:
     internal: true
     cmds:
