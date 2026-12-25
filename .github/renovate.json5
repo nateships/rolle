@@ -12,6 +12,9 @@
   "internalChecksFilter": "strict",
   "labels": ["renovate"],
   "assignees": ["nateships"],
+  // 0 means no limit: every update gets its PR as soon as it is ready.
+  "prConcurrentLimit": 0,
+  "prHourlyLimit": 0,
   // Frontend and docs lockfiles are pnpm format; aube reads and writes them in place.
   "postUpdateOptions": ["gomodTidy", "pnpmDedupe"],
   "automerge": true,
