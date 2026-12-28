@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.21.7](https://github.com/nateships/rolle/compare/v0.21.6...v0.21.7) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** update wails to v3.2.0 ([#605](https://github.com/nateships/rolle/issues/605)) ([395759e](https://github.com/nateships/rolle/commit/395759ed48918acb14f25a465472f0c72d1e7ea3))
+* **desktop:** gray out Open console for sessions without a role ([#609](https://github.com/nateships/rolle/issues/609)) ([113cb9a](https://github.com/nateships/rolle/commit/113cb9ac476a047f275442c2fdf3bf84b9cc367b))
+* **desktop:** open a session in Rex when it is the default terminal ([#610](https://github.com/nateships/rolle/issues/610)) ([2c01e0e](https://github.com/nateships/rolle/commit/2c01e0ebfd5ad1640a2c9dbe9e202c024447badc))
+
 ## [0.21.6](https://github.com/nateships/rolle/compare/v0.21.5...v0.21.6) (2026-12-25)
 
 
