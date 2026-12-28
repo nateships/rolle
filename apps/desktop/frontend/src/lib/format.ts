@@ -26,6 +26,11 @@ export function cloudOf(kind: string): "aws" | "azure" | "gcp" {
   return "aws";
 }
 
+/** Whether a session of this kind can open its cloud console. AWS federation takes role sessions only. */
+export function hasConsole(kind: string): boolean {
+  return kind !== Kind.KindAWSIAMUser && kind !== Kind.KindAWSLogin;
+}
+
 /** Re-render every second so countdowns tick. */
 export function useNow(intervalMs = 1000) {
   const [now, setNow] = useState(() => Date.now());

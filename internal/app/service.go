@@ -1177,9 +1177,7 @@ func (s *Service) ConsoleURL(ctx context.Context, ref string) (string, error) {
 	if sess.Kind.Cloud() != core.CloudAWS {
 		return "", fmt.Errorf("console links are only available for AWS sessions")
 	}
-	// Federation accepts role and federation tokens only. An IAM user's key
-	// and the credentials of a console login are neither.
-	if sess.Kind == core.KindAWSIAMUser || sess.Kind == core.KindAWSLogin {
+	if !sess.Kind.HasConsole() {
 		return "", fmt.Errorf("%s: console sign-in needs a role; add an assume-role session", sess.Name)
 	}
 	creds, err := s.credentials(ctx, w, sess)

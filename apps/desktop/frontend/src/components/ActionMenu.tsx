@@ -17,7 +17,7 @@ import {
 /** One entry of an action list. The same list renders as a dropdown or a context menu. */
 export type Action =
   | "separator"
-  | { label: string; icon?: ReactNode; onSelect: () => void; destructive?: boolean }
+  | { label: string; icon?: ReactNode; onSelect: () => void; destructive?: boolean; disabled?: boolean }
   | { label: string; icon?: ReactNode; items: Action[] };
 
 export function ActionItems({ actions, menu }: { actions: Action[]; menu: "dropdown" | "context" }) {
@@ -43,7 +43,12 @@ export function ActionItems({ actions, menu }: { actions: Action[]; menu: "dropd
           );
         }
         return (
-          <Item key={a.label} variant={a.destructive ? "destructive" : "default"} onSelect={a.onSelect}>
+          <Item
+            key={a.label}
+            variant={a.destructive ? "destructive" : "default"}
+            disabled={a.disabled}
+            onSelect={a.onSelect}
+          >
             {a.icon} {a.label}
           </Item>
         );

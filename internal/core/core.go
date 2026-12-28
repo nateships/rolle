@@ -53,6 +53,13 @@ func (k Kind) Cloud() Cloud {
 	return ""
 }
 
+// HasConsole reports whether a session of this kind can open its cloud
+// console. AWS federation accepts role and federation tokens only. An IAM
+// user's key and the credentials of a console login are neither.
+func (k Kind) HasConsole() bool {
+	return k.Cloud() != "" && k != KindAWSIAMUser && k != KindAWSLogin
+}
+
 // Status is the lifecycle state of a session.
 type Status string
 

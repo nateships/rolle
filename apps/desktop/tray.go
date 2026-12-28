@@ -461,7 +461,9 @@ func (t *tray) addSessionMenu(menu *application.Menu, sess core.Session) {
 		}
 	})
 	menu.AddSeparator()
-	menu.Add("Open console").OnClick(func(*application.Context) {
+	console := menu.Add("Open console")
+	console.SetEnabled(sess.Kind.HasConsole())
+	console.OnClick(func(*application.Context) {
 		c, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		u, err := t.svc.ConsoleURLFor(c, sess.ID)
