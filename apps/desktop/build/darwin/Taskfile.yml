@@ -224,7 +224,9 @@ tasks:
     cmds:
       # Inside out: the helper first, then the bundle that contains it.
       - cmd: '{{if .SIGN_IDENTITY}}codesign --force --options runtime --timestamp --sign "{{.SIGN_IDENTITY}}" "{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/Helpers/rolle"{{else}}true{{end}}'
-      - cmd: '{{if .SIGN_IDENTITY}}wails3 tool sign --input "{{.BIN_DIR}}/{{.APP_NAME}}.app" --identity "{{.SIGN_IDENTITY}}" --hardened-runtime{{if .NOTARY_PROFILE}} --notarize --keychain-profile "{{.NOTARY_PROFILE}}"{{end}}{{else}}echo "SIGN_IDENTITY is not set; the app ships unsigned."{{end}}'
+      # The hardened runtime blocks Apple events, which open iTerm2 and Rex,
+      # unless the app has the entitlement for them.
+      - cmd: '{{if .SIGN_IDENTITY}}wails3 tool sign --input "{{.BIN_DIR}}/{{.APP_NAME}}.app" --identity "{{.SIGN_IDENTITY}}" --hardened-runtime --entitlements build/darwin/entitlements.plist{{if .NOTARY_PROFILE}} --notarize --keychain-profile "{{.NOTARY_PROFILE}}"{{end}}{{else}}echo "SIGN_IDENTITY is not set; the app ships unsigned."{{end}}'
       - cmd: '{{if .SIGN_IDENTITY}}codesign --verify --deep --strict --verbose=2 "{{.BIN_DIR}}/{{.APP_NAME}}.app"{{else}}true{{end}}'
 
   release:sign:dmg:

@@ -162,8 +162,45 @@ func openDarwin(o Options) (err error) {
 		// The launcher is a .command file. Without an app, Launch Services
 		// opens it in the terminal the user made the default for that type,
 		// Terminal.app unless changed. The same thing a double-click does.
+		if defaultApp(path) == rexBundleID {
+			return openRex(o, path)
+		}
 		return exec.Command("open", path).Start()
 	}
+}
+
+const rexBundleID = "com.superlogical.rex"
+
+// defaultApp returns the bundle id of the app Launch Services opens path
+// with, or "" when it cannot tell.
+func defaultApp(path string) string {
+	out, err := exec.Command("osascript", "-l", "JavaScript", "-e", `ObjC.import("AppKit")
+function run(argv) {
+	const app = $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenURL($.NSURL.fileURLWithPath(argv[0]))
+	return app.isNil() ? "" : ObjC.unwrap($.NSBundle.bundleWithURL(app).bundleIdentifier)
+}`, path).Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// openRex runs the launcher in a new Rex session named after the session.
+// Rex opens only folders from other apps: given a .command file it comes to
+// the front and does nothing. Its "run command" would add a tab to the
+// session on screen, which can be on a remote host where the launcher does
+// not exist. "new session" always runs on this Mac.
+func openRex(o Options, script string) error {
+	out, err := exec.Command("osascript", "-e", `on run argv
+	tell application id "`+rexBundleID+`"
+		activate
+		new session named (item 1 of argv) running (item 2 of argv)
+	end tell
+end run`, "rolle: "+o.Title, "/bin/sh "+shQuote(script)).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("open Rex: %w: %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
 }
 
 // openCmux runs the launcher in a cmux workspace named after the session.
