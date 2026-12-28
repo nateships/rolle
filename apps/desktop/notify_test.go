@@ -43,6 +43,15 @@ func TestExpiryNotices(t *testing.T) {
 	if _, ok := warned["a"]; ok {
 		t.Fatal("warning state kept after expiry")
 	}
+	// A refused renewal ends a session before its expiry. That is announced too.
+	refused := far
+	refused.Status = core.StatusInactive
+	refused.Expires = nil
+	refused.ExpiredAt = at(0)
+	got = expiryNotices([]core.Session{far}, []core.Session{refused}, now, warned, core.DefaultNotifyLead)
+	if len(got) != 1 || got[0].ID != "expired-b" {
+		t.Fatalf("refused renewal: %+v", got)
+	}
 	// A manual stop before expiry is silent.
 	stopped := far
 	stopped.Status = core.StatusInactive
