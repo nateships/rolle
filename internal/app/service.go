@@ -1164,8 +1164,7 @@ func (s *Service) fetch(ctx context.Context, w *core.Workspace, sess *core.Sessi
 	return s.fetchCloud(ctx, w, sess)
 }
 
-// ConsoleURL returns an AWS console link: a federated sign-in for an active
-// role session, or the plain console home page for a console login.
+// ConsoleURL returns a federated AWS console sign-in link for an active session.
 func (s *Service) ConsoleURL(ctx context.Context, ref string) (string, error) {
 	w, err := s.Load()
 	if err != nil {
@@ -1179,12 +1178,8 @@ func (s *Service) ConsoleURL(ctx context.Context, ref string) (string, error) {
 		return "", fmt.Errorf("console links are only available for AWS sessions")
 	}
 	// Federation accepts role and federation tokens only. An IAM user's key
-	// and the credentials of a console login are neither. A console login was
-	// approved in the browser, so the browser's own console session serves it.
-	if sess.Kind == core.KindAWSLogin {
-		return aws.ConsoleHomeURL(sess.Region), nil
-	}
-	if sess.Kind == core.KindAWSIAMUser {
+	// and the credentials of a console login are neither.
+	if sess.Kind == core.KindAWSIAMUser || sess.Kind == core.KindAWSLogin {
 		return "", fmt.Errorf("%s: console sign-in needs a role; add an assume-role session", sess.Name)
 	}
 	creds, err := s.credentials(ctx, w, sess)

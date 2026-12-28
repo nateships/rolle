@@ -7,8 +7,6 @@ description: Open the AWS console or a terminal with a session ready.
 
 **Open console** builds a federated sign-in URL from the active session's credentials and opens it in your browser. The console session lasts as long as the credentials.
 
-A [console login](/docs/aws/console-login#console) has no federated URL. **Open console** then opens the console home page with the sign-in your browser already has.
-
 ```sh
 rolle console "Acme Prod/AdministratorAccess"
 rolle console "Acme Prod/AdministratorAccess" --print   # print the URL instead

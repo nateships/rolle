@@ -29,7 +29,7 @@ func ConsoleURL(ctx context.Context, client *http.Client, c core.Credentials, re
 	if err != nil {
 		return "", err
 	}
-	signinHost, _ := partitionHosts(region)
+	signinHost, consoleHost := partitionHosts(region)
 	federation := "https://" + signinHost + "/federation"
 	// No SessionDuration: the console session then lasts as long as the
 	// credentials, and role-chained credentials are accepted.
@@ -56,18 +56,12 @@ func ConsoleURL(ctx context.Context, client *http.Client, c core.Credentials, re
 	if err := json.Unmarshal(body, &tok); err != nil {
 		return "", err
 	}
-	login := url.Values{"Action": {"login"}, "Issuer": {"rolle"}, "Destination": {ConsoleHomeURL(region)}, "SigninToken": {tok.SigninToken}}
-	return federation + "?" + login.Encode(), nil
-}
-
-// ConsoleHomeURL is the console home page of a region. It carries no sign-in:
-// the browser's own console session applies, or AWS asks for one.
-func ConsoleHomeURL(region string) string {
-	_, host := partitionHosts(region)
-	if region == "" {
-		return "https://" + host + "/"
+	dest := "https://" + consoleHost + "/"
+	if region != "" {
+		dest = fmt.Sprintf("https://%s.%s/console/home?region=%s", region, consoleHost, region)
 	}
-	return fmt.Sprintf("https://%s.%s/console/home?region=%s", region, host, region)
+	login := url.Values{"Action": {"login"}, "Issuer": {"rolle"}, "Destination": {dest}, "SigninToken": {tok.SigninToken}}
+	return federation + "?" + login.Encode(), nil
 }
 
 // partitionHosts returns the sign-in and console hosts for the partition a

@@ -479,9 +479,8 @@ func (s *Service) fetchCloud(ctx context.Context, w *core.Workspace, sess *core.
 	return core.Credentials{}, fmt.Errorf("session kind %q is not supported yet", sess.Kind)
 }
 
-// ConsoleURLFor returns a browser link for any session kind. AWS role
-// links are federated sign-ins; console login, Azure, and GCP links open the
-// console with the browser's own sign-in.
+// ConsoleURLFor returns a browser link for any session kind. AWS links are
+// federated sign-ins; Azure and GCP links open the portal for the session.
 func (s *Service) ConsoleURLFor(ctx context.Context, ref string) (string, error) {
 	w, err := s.Load()
 	if err != nil {

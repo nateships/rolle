@@ -420,9 +420,9 @@ func TestAWSLoginLifecycle(t *testing.T) {
 	if _, err := s.Cache.Get(sess.ID); err != nil {
 		t.Fatalf("short-lived credentials must be cached: %v", err)
 	}
-	// Federation refuses these credentials, so the link is the plain console.
-	if u, err := s.ConsoleURLFor(context.Background(), sess.ID); err != nil || u != "https://us-east-1.console.aws.amazon.com/console/home?region=us-east-1" {
-		t.Fatalf("ConsoleURLFor = %q, %v", u, err)
+	// Federation refuses these credentials, so the console link needs a role.
+	if _, err := s.ConsoleURL(context.Background(), sess.ID); err == nil || !strings.Contains(err.Error(), "needs a role") {
+		t.Fatalf("ConsoleURL = %v", err)
 	}
 	if _, err := s.AWSRemoteLogin(sess.ID); err != nil {
 		t.Fatalf("AWSRemoteLogin = %v", err)

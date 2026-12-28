@@ -28,9 +28,7 @@ An IAM user or role needs the `SignInLocalDevelopmentAccess` managed policy. The
 
 ## Console
 
-**Open console** opens the AWS console home page in the session's region and uses the console sign-in of your default browser. If that sign-in has ended, AWS asks you to sign in again.
-
-The link does not select an account. If the browser is signed in to a different account, the console opens there. AWS federation accepts role and federation tokens only, so rolle cannot build a sign-in link from these credentials. For a link that always opens one account, add an [assume-role session](/docs/aws/assume-role) with the console login as its source and open the console from the role.
+**Open console** does not work for a console login. AWS federation accepts role and federation tokens only, and answers "Only federation tokens or assume role tokens may be used for federated login" for these credentials. Add an [assume-role session](/docs/aws/assume-role) with the console login as its source and open the console from the role.
 
 ## How it works
 
