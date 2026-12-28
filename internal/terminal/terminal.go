@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"time"
 )
 
 // App names a terminal emulator. "auto" leaves the choice to the system: on
@@ -171,6 +172,13 @@ func openDarwin(o Options) (err error) {
 
 const rexBundleID = "com.superlogical.rex"
 
+// rexStartWait is how long openRex waits for Rex to start, asking again
+// every rexRetryDelay.
+var (
+	rexStartWait  = 20 * time.Second
+	rexRetryDelay = 500 * time.Millisecond
+)
+
 // defaultApp returns the bundle id of the app Launch Services opens path
 // with, or "" when it cannot tell.
 func defaultApp(path string) string {
@@ -190,7 +198,21 @@ function run(argv) {
 // the front and does nothing. Its "run command" would add a tab to the
 // session on screen, which can be on a remote host where the launcher does
 // not exist. "new session" always runs on this Mac.
+//
+// Rex takes commands before it has finished starting and refuses them with
+// "Rex isn't ready yet. Try again in a moment.", so that answer is retried.
 func openRex(o Options, script string) error {
+	deadline := time.Now().Add(rexStartWait)
+	for {
+		err := newRexSession(o, script)
+		if err == nil || !strings.Contains(err.Error(), "Try again in a moment") || time.Now().After(deadline) {
+			return err
+		}
+		time.Sleep(rexRetryDelay)
+	}
+}
+
+func newRexSession(o Options, script string) error {
 	out, err := exec.Command("osascript", "-e", `on run argv
 	tell application id "`+rexBundleID+`"
 		activate

@@ -391,3 +391,39 @@ func TestOpenDarwinReportsARefusedRexSession(t *testing.T) {
 		t.Fatalf("script left behind: %v", left)
 	}
 }
+
+// TestOpenRexWaitsForRexToStart checks that a Rex that is still starting is
+// asked again, and that the wait ends with Rex's reason.
+func TestOpenRexWaitsForRexToStart(t *testing.T) {
+	wait, delay := rexStartWait, rexRetryDelay
+	t.Cleanup(func() { rexStartWait, rexRetryDelay = wait, delay })
+	rexRetryDelay = time.Millisecond
+
+	log := filepath.Join(t.TempDir(), "osascript.log")
+	path := recordingBin(t, "osascript", log, 0)
+	t.Setenv("PATH", filepath.Dir(path))
+	// refuse makes osascript fail until the log has that many lines, one per refusal.
+	refuse := func(until string) {
+		t.Helper()
+		body := "#!/bin/sh\nn=0\nif [ -f " + shQuote(log) + " ]; then while read -r _; do n=$((n+1)); done < " + shQuote(log) + "; fi\n" +
+			"if [ $n -lt " + until + " ]; then echo asked >> " + shQuote(log) +
+			"; echo \"Rex got an error: Rex isn't ready yet. Try again in a moment. (-10000)\" >&2; exit 1; fi\n"
+		if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	refuse("2")
+	if err := openRex(testOpts, "/tmp/launcher"); err != nil {
+		t.Fatalf("err = %v, want a session once Rex is ready", err)
+	}
+	if asked := readLines(t, log); len(asked) != 2 {
+		t.Fatalf("Rex refused %d times, want 2", len(asked))
+	}
+
+	refuse("1000000")
+	rexStartWait = 20 * time.Millisecond
+	if err := openRex(testOpts, "/tmp/launcher"); err == nil || !strings.Contains(err.Error(), "isn't ready yet") {
+		t.Fatalf("err = %v, want Rex's reason", err)
+	}
+}
