@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.21.8](https://github.com/nateships/rolle/compare/v0.21.7...v0.21.8) (2026-12-28)
+
+
+### Bug Fixes
+
+* **aws:** renew console logins five minutes before expiry ([#613](https://github.com/nateships/rolle/issues/613)) ([e95e482](https://github.com/nateships/rolle/commit/e95e482419b329f145a18cc19c5c6c8656e29b63))
+* **desktop:** wait for Rex to start before opening a session ([#612](https://github.com/nateships/rolle/issues/612)) ([fafa03d](https://github.com/nateships/rolle/commit/fafa03d4f143b6936b8751ea8cea13de67f4f990))
+
 ## [0.21.7](https://github.com/nateships/rolle/compare/v0.21.6...v0.21.7) (2026-12-28)
 
 
