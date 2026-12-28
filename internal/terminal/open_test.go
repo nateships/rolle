@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -333,5 +334,60 @@ func TestOpenCmuxFallsBackToTheApp(t *testing.T) {
 	left := scripts(t, o.Dir)
 	if len(args) != 3 || args[0] != "-a" || args[1] != "cmux" || len(left) != 1 || args[2] != filepath.Join(o.Dir, left[0]) {
 		t.Fatalf("open called with %v, scripts %v", args, left)
+	}
+}
+
+// fakeOsascript puts an osascript on the PATH that names bundleID as the
+// default app for the launcher. Any other script is logged and exits with code.
+func fakeOsascript(t *testing.T, bundleID, log string, code int) {
+	t.Helper()
+	path := recordingBin(t, "osascript", log, code)
+	body, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lookup := "#!/bin/sh\nif [ \"$2\" = JavaScript ]; then echo " + bundleID + "; exit 0; fi\n"
+	if code != 0 {
+		lookup += "echo 'Not authorized to send Apple events to Rex. (-1743)' >&2\n"
+	}
+	if err := os.WriteFile(path, []byte(lookup+string(body)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", filepath.Dir(path))
+}
+
+// TestOpenDarwinAutoStartsARexSession checks that Rex, which ignores
+// .command files, gets the launcher through its scripting command.
+func TestOpenDarwinAutoStartsARexSession(t *testing.T) {
+	log := filepath.Join(t.TempDir(), "osascript.log")
+	fakeOsascript(t, rexBundleID, log, 0)
+	o := testOpts
+	o.Dir = t.TempDir()
+	o.App = Auto
+	if err := openDarwin(o); err != nil {
+		t.Fatal(err)
+	}
+	left := scripts(t, o.Dir)
+	if len(left) != 1 {
+		t.Fatalf("scripts = %v", left)
+	}
+	args := readLines(t, log)
+	want := []string{"rolle: Acme Prod/Admin", "/bin/sh " + shQuote(filepath.Join(o.Dir, left[0]))}
+	if len(args) < 2 || !slices.Equal(args[len(args)-2:], want) {
+		t.Fatalf("osascript called with %v, want it to end with %v", args, want)
+	}
+}
+
+func TestOpenDarwinReportsARefusedRexSession(t *testing.T) {
+	fakeOsascript(t, rexBundleID, filepath.Join(t.TempDir(), "osascript.log"), 1)
+	o := testOpts
+	o.Dir = t.TempDir()
+	o.App = Auto
+	err := openDarwin(o)
+	if err == nil || !strings.Contains(err.Error(), "Not authorized") {
+		t.Fatalf("err = %v, want the reason from macOS", err)
+	}
+	if left := scripts(t, o.Dir); len(left) != 0 {
+		t.Fatalf("script left behind: %v", left)
 	}
 }

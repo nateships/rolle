@@ -22,6 +22,8 @@
 		<string>0.0.1</string>
 		<key>LSMinimumSystemVersion</key>
 		<string>12.0.0</string>
+		<key>NSAppleEventsUsageDescription</key>
+		<string>rolle uses this to open a terminal window for a session.</string>
 		<key>NSHighResolutionCapable</key>
 		<string>true</string>
 		<key>NSHumanReadableCopyright</key>
