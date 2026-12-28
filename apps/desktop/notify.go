@@ -57,13 +57,15 @@ func expiryNotices(prev, cur []core.Session, now time.Time, warned map[string]ti
 			})
 		}
 	}
-	// A session that was active and is now inactive with its expiry in the past ended by itself.
+	// A session that was active and is now inactive with its expiry in the past
+	// ended by itself. So did one with ExpiredAt set: the provider refused a
+	// renewal, which can happen minutes before the expiry.
 	for _, s := range cur {
 		p, was := before[s.ID]
 		if !was || p.Status != core.StatusActive || s.Status == core.StatusActive {
 			continue
 		}
-		if p.Expires != nil && !p.Expires.After(now) {
+		if s.ExpiredAt != nil || (p.Expires != nil && !p.Expires.After(now)) {
 			delete(warned, s.ID)
 			out = append(out, notice{
 				ID:       "expired-" + s.ID,
