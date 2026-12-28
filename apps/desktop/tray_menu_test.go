@@ -252,6 +252,17 @@ func TestSessionMenuOffersProfileCommandForAWSOnly(t *testing.T) {
 	}
 }
 
+func TestSessionMenuDisablesConsoleWithoutARole(t *testing.T) {
+	for _, kind := range []core.Kind{core.KindAWSIAMUser, core.KindAWSLogin} {
+		m := application.NewMenu()
+		(&tray{}).addSessionMenu(m, core.Session{ID: "a", Name: "a", Kind: kind, AWS: &core.AWSSession{}})
+		want := []string{"Stop", "---", "Open console (off)", "Open terminal", "Copy credentials as env", "Copy profile command"}
+		if got := menuLabels(m); !reflect.DeepEqual(got, want) {
+			t.Fatalf("%s = %v, want %v", kind, got, want)
+		}
+	}
+}
+
 func TestFooterKeepsOpenAndQuitReachable(t *testing.T) {
 	m := application.NewMenu()
 	(&tray{}).addFooter(m)

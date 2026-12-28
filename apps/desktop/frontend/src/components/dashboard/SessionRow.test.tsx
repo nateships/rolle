@@ -57,6 +57,14 @@ const activeIAM = () =>
     expires: new Date(Date.now() + 3600e3).toISOString(),
   });
 
+const activeRole = () =>
+  session({
+    name: "deploy",
+    kind: Kind.KindAWSAssumeRole,
+    status: Status.StatusActive,
+    expires: new Date(Date.now() + 3600e3).toISOString(),
+  });
+
 describe("SessionRow", () => {
   it("offers Start for an inactive session", () => {
     renderRow(session({ name: "personal", kind: Kind.KindAWSIAMUser }));
@@ -363,7 +371,7 @@ describe("SessionRow actions", () => {
 
   it("opens the console and a terminal for an active session", async () => {
     const user = userEvent.setup();
-    const s = activeIAM();
+    const s = activeRole();
     const openConsole = vi.spyOn(api, "OpenConsole").mockResolvedValue();
     const terminal = vi.spyOn(api, "OpenTerminal").mockResolvedValue();
     renderRow(s);
@@ -378,10 +386,27 @@ describe("SessionRow actions", () => {
     const user = userEvent.setup();
     vi.spyOn(api, "OpenConsole").mockRejectedValue(new Error("no browser"));
     const error = vi.spyOn(toast, "error");
-    renderRow(activeIAM());
+    renderRow(activeRole());
 
     await user.click(screen.getByRole("button", { name: "Open console" }));
     await waitFor(() => expect(error).toHaveBeenCalledWith("no browser"));
+  });
+
+  it.each([Kind.KindAWSIAMUser, Kind.KindAWSLogin])("grays out Open console for a %s session", async (kind) => {
+    const user = userEvent.setup();
+    const openConsole = vi.spyOn(api, "OpenConsole").mockResolvedValue();
+    renderRow({ ...activeIAM(), kind });
+
+    const button = screen.getByRole("button", { name: "Open console" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    await user.click(button);
+    expect(openConsole).not.toHaveBeenCalled();
+    await user.unhover(button);
+    await user.hover(button);
+    expect((await screen.findAllByText(/Add an assume-role session/)).length).toBeGreaterThan(0);
+
+    fireEvent.contextMenu(screen.getByText("personal"));
+    expect(await screen.findByRole("menuitem", { name: "Open console" })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("hides the credential actions for an inactive session", () => {
@@ -410,21 +435,21 @@ describe("SessionRow actions", () => {
 
   it("runs the credential actions from the context menu", async () => {
     const user = userEvent.setup();
-    const s = activeIAM();
+    const s = activeRole();
     const openConsole = vi.spyOn(api, "OpenConsole").mockResolvedValue();
     const env = vi.spyOn(api, "EnvText").mockResolvedValue("export X=1\n");
     renderRow(s);
 
-    fireEvent.contextMenu(screen.getByText("personal"));
+    fireEvent.contextMenu(screen.getByText("deploy"));
     await user.click(await screen.findByRole("menuitem", { name: "Open console" }));
     expect(openConsole).toHaveBeenCalledWith(s.id);
 
-    fireEvent.contextMenu(screen.getByText("personal"));
+    fireEvent.contextMenu(screen.getByText("deploy"));
     await user.click(await screen.findByRole("menuitem", { name: "Copy credentials as env" }));
     await waitFor(() => expect(env).toHaveBeenCalledWith(s.id));
     expect(await navigator.clipboard.readText()).toBe("export X=1\n");
 
-    fireEvent.contextMenu(screen.getByText("personal"));
+    fireEvent.contextMenu(screen.getByText("deploy"));
     await user.click(await screen.findByRole("menuitem", { name: "Copy profile command" }));
     await waitFor(async () => expect(await navigator.clipboard.readText()).toBe("aws --profile default"));
   });

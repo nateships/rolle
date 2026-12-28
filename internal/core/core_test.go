@@ -5,6 +5,17 @@ import (
 	"time"
 )
 
+func TestKindHasConsole(t *testing.T) {
+	for k, want := range map[Kind]bool{
+		KindAWSSSORole: true, KindAWSAssumeRole: true, KindAzure: true, KindGCP: true,
+		KindAWSIAMUser: false, KindAWSLogin: false, Kind("weird"): false,
+	} {
+		if got := k.HasConsole(); got != want {
+			t.Errorf("%s: HasConsole = %v, want %v", k, got, want)
+		}
+	}
+}
+
 func TestKindCloud(t *testing.T) {
 	cases := map[Kind]Cloud{
 		KindAWSIAMUser:    CloudAWS,

@@ -36,7 +36,7 @@ import { TakeOverProfileDialog } from "@/components/dialogs/TakeOverProfileDialo
 import { api, errorMessage, Kind, Status, type Integration, type Session, type Workspace } from "@/lib/api";
 import { celebrate } from "@/lib/celebrate";
 import { copyText } from "@/lib/clipboard";
-import { ago, cloudOf, kindLabel, remaining, sessionSubtitle, useNow } from "@/lib/format";
+import { ago, cloudOf, hasConsole, kindLabel, remaining, sessionSubtitle, useNow } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SESSION_DRAG, setSessionDragImage } from "@/lib/drag";
 import { TagGlyph } from "@/lib/tags";
@@ -293,6 +293,7 @@ export function SessionRow({
           {
             label: "Open console",
             icon: <ExternalLink />,
+            disabled: !hasConsole(s.kind),
             onSelect: () => void api.OpenConsole(s.id).catch((e) => toast.error(errorMessage(e))),
           },
           { label: "Copy credentials as env", icon: <Clipboard />, onSelect: () => void copy("env") },
@@ -513,6 +514,11 @@ export function SessionRow({
                     </IconBtn>
                     <IconBtn
                       label="Open console"
+                      disabledReason={
+                        hasConsole(s.kind)
+                          ? undefined
+                          : "AWS opens the console for roles only. Add an assume-role session with this one as its source."
+                      }
                       onClick={() => api.OpenConsole(s.id).catch((e) => toast.error(errorMessage(e)))}
                     >
                       <ExternalLink />
@@ -569,15 +575,35 @@ export function SessionRow({
   );
 }
 
-function IconBtn({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+function IconBtn({
+  label,
+  onClick,
+  disabledReason,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  /** Grays out the button and replaces the tooltip. */
+  disabledReason?: string;
+  children: React.ReactNode;
+}) {
+  const disabled = !!disabledReason;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost" size="icon-sm" onClick={onClick} aria-label={label}>
+        {/* aria-disabled, not disabled: a disabled button gets no hover or focus, so no tooltip. */}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={disabled ? undefined : onClick}
+          aria-label={label}
+          aria-disabled={disabled || undefined}
+          className={cn(disabled && "cursor-not-allowed opacity-50")}
+        >
           {children}
         </Button>
       </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent>{disabledReason ?? label}</TooltipContent>
     </Tooltip>
   );
 }
