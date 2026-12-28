@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nateships/rolle/internal/credcache"
 	"github.com/nateships/rolle/internal/secrets"
 )
 
@@ -404,6 +405,63 @@ func TestLoginRefresh(t *testing.T) {
 	}
 	if _, err := l.Credentials(context.Background()); !errors.Is(err, ErrLoginRequired) {
 		t.Fatalf("after logout: %v", err)
+	}
+}
+
+// TestLoginRefreshNearExpiry covers credentials that still work but are inside
+// the margin of the credential cache. They must be renewed, so that a revoked
+// sign-in shows, and a service fault must not take them away early.
+func TestLoginRefreshNearExpiry(t *testing.T) {
+	if margin := (&credcache.Cache{}).Margin(); loginMargin != margin {
+		t.Fatalf("loginMargin = %v, cache margin = %v", loginMargin, margin)
+	}
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pemKey, err := marshalKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name          string
+		status        int
+		code          string
+		left          time.Duration
+		wantKey       string
+		loginRequired bool
+	}{
+		{"renewed", http.StatusOK, "", 3 * time.Minute, "AKIA2", false},
+		{"at the margin", http.StatusOK, "", loginMargin, "AKIA2", false},
+		{"fresh", http.StatusOK, "", loginMargin + time.Second, "AKIA1", false},
+		{"credentials changed", http.StatusForbidden, "USER_CREDENTIALS_CHANGED", 3 * time.Minute, "", true},
+		{"invalid grant", http.StatusBadRequest, "invalid_grant", 3 * time.Minute, "", true},
+		{"service fault", http.StatusInternalServerError, "server_error", 3 * time.Minute, "AKIA1", false},
+		{"service fault after expiry", http.StatusInternalServerError, "server_error", 0, "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client, _ := testClient(t, func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tc.status)
+				if tc.status != http.StatusOK {
+					_ = json.NewEncoder(w).Encode(map[string]string{"error": tc.code, "message": "nope"})
+					return
+				}
+				_ = json.NewEncoder(w).Encode(tokenBody("AKIA2", "rt2", ""))
+			})
+			l := &Login{SessionID: "s1", Region: "us-east-1", Secrets: &secrets.Memory{}, Now: func() time.Time { return ssoNow }, Client: client}
+			if err := l.store(loginToken{
+				AccessKeyID: "AKIA1", Expires: ssoNow.Add(tc.left), RefreshToken: "rt1", DPoPKey: pemKey, Region: "us-east-1",
+			}); err != nil {
+				t.Fatal(err)
+			}
+			creds, err := l.Credentials(context.Background())
+			if (err != nil) != (tc.wantKey == "") || errors.Is(err, ErrLoginRequired) != tc.loginRequired {
+				t.Fatalf("err = %v", err)
+			}
+			if creds.AccessKeyID != tc.wantKey {
+				t.Fatalf("access key = %q, want %q", creds.AccessKeyID, tc.wantKey)
+			}
+		})
 	}
 }
 

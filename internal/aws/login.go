@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/nateships/rolle/internal/core"
+	"github.com/nateships/rolle/internal/debug"
 	"github.com/nateships/rolle/internal/netcfg"
 	"github.com/nateships/rolle/internal/secrets"
 )
@@ -305,7 +306,7 @@ func (l *Login) token(ctx context.Context, region string, key *ecdsa.PrivateKey,
 // help. Anything else is a transport or service fault that a retry may fix.
 func loginRefused(code string) bool {
 	switch code {
-	case "TOKEN_EXPIRED", "AUTHCODE_EXPIRED", "USER_CREDENTIALS_CHANGED", "INSUFFICIENT_PERMISSIONS":
+	case "TOKEN_EXPIRED", "AUTHCODE_EXPIRED", "USER_CREDENTIALS_CHANGED", "INSUFFICIENT_PERMISSIONS", "invalid_grant":
 		return true
 	}
 	return false
@@ -450,26 +451,41 @@ func (l *Login) LoginSession() string {
 	return t.LoginSession
 }
 
-// valid reports whether the credentials have more than one minute left.
-func (l *Login) valid(t loginToken) bool { return l.now().Add(time.Minute).Before(t.Expires) }
+// loginMargin is how long before expiry credentials are renewed. It matches
+// the default margin of the credential cache. With a smaller value, a renewal
+// that the cache asks for returns the same credentials, and a revoked sign-in
+// shows as active until they are almost expired. The AWS CLI also uses five
+// minutes.
+const loginMargin = 5 * time.Minute
 
-// Credentials returns usable credentials. Lapsed ones are renewed with the
-// refresh token; a refused refresh means a new sign-in is required.
+// valid reports whether the credentials have more than loginMargin left.
+func (l *Login) valid(t loginToken) bool { return l.now().Add(loginMargin).Before(t.Expires) }
+
+// Credentials returns usable credentials. Those near expiry are renewed with
+// the refresh token; a refused refresh means a new sign-in is required. If the
+// renewal fails for another reason, the current credentials serve until they
+// expire.
 func (l *Login) Credentials(ctx context.Context) (core.Credentials, error) {
 	t, err := l.stored()
 	if err != nil {
 		return core.Credentials{}, err
 	}
 	if !l.valid(t) {
-		if t, err = l.renew(ctx); err != nil {
+		renewed, err := l.renew(ctx)
+		switch {
+		case err == nil:
+			t = renewed
+		case errors.Is(err, ErrLoginRequired) || !l.now().Before(t.Expires):
 			return core.Credentials{}, err
+		default:
+			debug.Logf("aws", "console login renewal failed, current credentials still valid: %v", err)
 		}
 	}
 	exp := t.Expires
 	return core.Credentials{AccessKeyID: t.AccessKeyID, SecretAccessKey: t.SecretAccessKey, SessionToken: t.SessionToken, Expiration: &exp}, nil
 }
 
-// renew refreshes lapsed credentials under the cross-process lock. Another
+// renew refreshes credentials near expiry under the cross-process lock. Another
 // process can renew them while this one waits for the lock, so renew reads
 // them again first. Then each refresh token is used one time only.
 func (l *Login) renew(ctx context.Context) (loginToken, error) {
