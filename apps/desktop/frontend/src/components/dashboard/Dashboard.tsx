@@ -458,7 +458,7 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
           style={{ width: sidebarWidth }}
           className="relative flex shrink-0 flex-col border-r border-sidebar-border/70 bg-sidebar text-sidebar-foreground"
         >
-          <div className="drag mac-inset flex h-[4.5rem] shrink-0 items-center px-5">
+          <div className={cn("drag flex h-[4.5rem] shrink-0 items-center px-5", isMac && "justify-end")}>
             <GopherLockup className="h-10" />
           </div>
           <nav aria-label="Session views" className="flex-1 space-y-4 overflow-y-auto px-3 pb-3">
