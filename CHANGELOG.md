@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.9](https://github.com/nateships/rolle/compare/v0.21.8...v0.21.9) (2026-12-29)
+
+
+### Bug Fixes
+
+* move the website to rolle.nateships.dev ([#618](https://github.com/nateships/rolle/issues/618)) ([f5231d0](https://github.com/nateships/rolle/commit/f5231d05ce98abc1e086282e6535e264aa148971))
+
 ## [0.21.8](https://github.com/nateships/rolle/compare/v0.21.7...v0.21.8) (2026-12-28)
 
 
