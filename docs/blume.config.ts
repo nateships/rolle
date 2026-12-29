@@ -33,7 +33,10 @@ export default defineConfig({
     // script from our own domain once Speed Insights is on for the project.
     script({ src: "/_vercel/speed-insights/script.js", strategy: "defer" }),
   ],
-  seo: { og: { logo: "/mark.svg", palette: { background: "#101114", foreground: "#F4F0E8", muted: "#B4B8C0" } } },
+  seo: {
+    x: { handle: "@nateships_" },
+    og: { logo: "/mark.svg", palette: { background: "#101114", foreground: "#F4F0E8", muted: "#B4B8C0" } },
+  },
   // A static build: vercel.json runs it with no framework preset.
   deployment: { site: "https://getrolle.com" },
 });

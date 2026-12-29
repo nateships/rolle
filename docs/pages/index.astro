@@ -11,8 +11,40 @@ import "../components/landing/page.css";
 const github = "https://github.com/nateships/rolle";
 const title = "rolle: assume any role, any cloud";
 const description =
-  "Free desktop app and CLI for short-lived AWS, Azure, and Google Cloud credentials. One sign-in per cloud, no secret on disk.";
-const site = data.config.site ?? "https://getrolle.com";
+  "Free desktop app and CLI for short-lived AWS, Azure, and Google Cloud credentials. Sign in once per cloud without storing long-lived secrets on disk.";
+const site = new URL("/", data.config.site ?? "https://getrolle.com").href;
+const name = data.config.title;
+const image = new URL("/og-brand.png", site).href;
+const imageAlt = "The Go gopher peeks over rolle’s credential cards beside the words “Assume any role, any cloud.”";
+const structured = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", "@id": site + "#website", name, url: site, inLanguage: "en" },
+    {
+      "@type": "WebPage",
+      "@id": site + "#homepage",
+      url: site,
+      name: title,
+      description,
+      isPartOf: { "@id": site + "#website" },
+      mainEntity: { "@id": site + "#software" },
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": site + "#software",
+      name,
+      url: site,
+      description,
+      image,
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: ["macOS", "Windows", "Linux"],
+      offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+      downloadUrl: github + "/releases/latest",
+      license: github + "/blob/main/LICENSE",
+      sameAs: github,
+    },
+  ],
+};
 ---
 
 <!doctype html>
@@ -22,15 +54,33 @@ const site = data.config.site ?? "https://getrolle.com";
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f0e8" media="(prefers-color-scheme: light)" />
     <link rel="canonical" href={site} />
-    <link rel="icon" href="/icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="1024x1024" href="/icon.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/mark.svg" />
     <link rel="apple-touch-icon" href="/apple-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={name} />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content={site} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={`${site}/og-brand.png`} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preload" as="font" type="font/ttf" crossorigin href="/fonts/MuseoModerno-Variable.ttf" />
+    <meta name="twitter:site" content={data.config.x.handle} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    <meta name="twitter:image:alt" content={imageAlt} />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structured).replaceAll("<", "\\u003c")} />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/MuseoModerno-Variable.woff2" />
   </head>
   <body>
     <Galaxy />

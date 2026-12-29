@@ -7,8 +7,10 @@ const { github } = Astro.props;
 
 <header>
   <a class="logo" href="/" aria-label="rolle">
-    <img class="dark" src="/logo-dark.svg" alt="" width="804" height="294" />
-    <img class="light" src="/logo-light.svg" alt="" width="903" height="441" />
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="/logo-light.svg" width="903" height="441" />
+      <img src="/logo-dark.svg" alt="" width="804" height="294" />
+    </picture>
   </a>
   <nav aria-label="Site">
     <a href="/docs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5V5a2 2 0 0 1 2-2h14v14H6.5A2.5 2.5 0 0 0 4 19.5Z" /></svg>Docs</a>
@@ -32,10 +34,12 @@ const { github } = Astro.props;
     width: auto;
   }
 
-  /* The light lockup carries a halo inside the file, so it is 1.5x taller. */
-  header .logo img.light {
-    height: 3.75rem;
-    margin-block: -0.625rem;
+  @media (prefers-color-scheme: light) {
+    /* The light lockup carries a halo inside the file, so it is 1.5x taller. */
+    header .logo img {
+      height: 3.75rem;
+      margin-block: -0.625rem;
+    }
   }
 
   header nav {
@@ -75,18 +79,6 @@ const { github } = Astro.props;
   header nav a:hover {
     color: var(--text);
     border-color: var(--muted);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    header .logo img.light {
-      display: none;
-    }
-  }
-
-  @media (prefers-color-scheme: light) {
-    header .logo img.dark {
-      display: none;
-    }
   }
 
   @media (max-width: 58rem) {
