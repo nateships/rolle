@@ -4,7 +4,7 @@
   "links": [
     {
       "rel": "Documentation",
-      "href": "https://getrolle.com/docs/mdm"
+      "href": "https://rolle.nateships.dev/docs/mdm"
     }
   ],
   "properties": {
@@ -16,7 +16,7 @@
       "links": [
         {
           "rel": "Documentation",
-          "href": "https://getrolle.com/docs/mdm#turn-off-self-updates"
+          "href": "https://rolle.nateships.dev/docs/mdm#turn-off-self-updates"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "links": [
         {
           "rel": "Documentation",
-          "href": "https://getrolle.com/docs/mdm#settings"
+          "href": "https://rolle.nateships.dev/docs/mdm#settings"
         }
       ],
       "properties": {
@@ -193,7 +193,7 @@
       "links": [
         {
           "rel": "Documentation",
-          "href": "https://getrolle.com/docs/mdm#integrations"
+          "href": "https://rolle.nateships.dev/docs/mdm#integrations"
         }
       ],
       "items": {

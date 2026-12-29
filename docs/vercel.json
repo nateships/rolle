@@ -6,6 +6,12 @@
   "framework": null,
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "getrolle.com" }],
+      "destination": "https://rolle.nateships.dev/:path*",
+      "permanent": true
+    },
+    {
       "source": "/docs/changelog",
       "destination": "/changelog",
       "permanent": true

@@ -39,7 +39,7 @@ rolle imports what your machine has: Identity Center portals from the AWS CLI an
 brew install --cask nateships/tap/rolle
 ```
 
-The cask installs the app and the `rolle` command. Windows and Linux builds are on the [releases page](https://github.com/nateships/rolle/releases). Docs: [getrolle.com](https://getrolle.com).
+The cask installs the app and the `rolle` command. Windows and Linux builds are on the [releases page](https://github.com/nateships/rolle/releases). Docs: [rolle.nateships.dev](https://rolle.nateships.dev).
 
 ## CLI
 
@@ -50,13 +50,13 @@ rolle start "Acme Prod/AdministratorAccess"
 aws sts get-caller-identity --profile default
 ```
 
-`--json` and stable exit codes support scripts. See the [CLI reference](https://getrolle.com/docs/cli) and [Agents and scripts](https://getrolle.com/docs/agents).
+`--json` and stable exit codes support scripts. See the [CLI reference](https://rolle.nateships.dev/docs/cli) and [Agents and scripts](https://rolle.nateships.dev/docs/agents).
 
 ## Support
 
 Open an [issue](https://github.com/nateships/rolle/issues/new/choose). In the app, **Help → Report a problem** fills in your version and platform, and **Support bundle** writes a redacted zip to attach. It redacts account ids, emails, hosts, and secrets.
 
-For a security problem, do not open an issue. Use [private vulnerability reporting](https://github.com/nateships/rolle/security/advisories/new). The [security policy](https://github.com/nateships/.github/blob/main/SECURITY.md) says what to include and what to expect. [Security model](https://getrolle.com/docs/security) describes what the project does today.
+For a security problem, do not open an issue. Use [private vulnerability reporting](https://github.com/nateships/rolle/security/advisories/new). The [security policy](https://github.com/nateships/.github/blob/main/SECURITY.md) says what to include and what to expect. [Security model](https://rolle.nateships.dev/docs/security) describes what the project does today.
 
 ## Contributing
 
