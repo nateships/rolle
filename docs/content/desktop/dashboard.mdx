@@ -13,9 +13,13 @@ The filter button next to the search box opens a row of chips: **Cloud**, **Inte
 
 ## Session table
 
-Sessions sort by provider (AWS, Azure, Google Cloud), then by name. Identity Center roles group under their account. Click the account row to collapse or expand it. The **Profile**, **Region**, and **State** columns grow to show their longest value. Drag the edge of a header to set the width of the column, and double-click the edge to fit the column to its content again. Drag a header sideways to move its column. Right-click the header row to show or hide those three columns. **Settings → Appearance** has **Compact rows** for one line per session and **Group roles by account** to list every role on its own row instead.
+The number next to the view name counts sessions that match your search and filters. Sessions sort by provider (AWS, Azure, Google Cloud), then by name. Identity Center roles group under their account. Click an account row to collapse or expand it, or use the arrows at the left of the table header to toggle all visible accounts. Search keeps matching accounts open until you clear it.
 
-Each row shows the profile name and region (click to change), the state with a countdown, and actions. A session that ran out on its own reads **Expired** with the time since, in amber, until you start it again, stop it, or an hour passes:
+Use **Choose columns** at the right of the header or right-click the header to show or hide **Profile**, **Region**, and **State**. These columns grow to fit their contents when space allows. Drag a header sideways to move its column. Drag a divider to set a width or double-click it to fit the contents again. In **Settings → Appearance**, turn on **Compact rows** for one line per session or turn off **Group roles by account** to list each role separately.
+
+Click a profile name or region to change it. Hover over a countdown to see the exact expiry time. If **Expiry notifications** is on, a warning triangle appears and the countdown turns amber when the session enters the warning interval set in **Settings → General**. A session that ran out on its own reads **Expired** with the time since, until you start it again, stop it, or an hour passes.
+
+In a narrow window, open **More actions** (…) on the row to find the terminal, console, and copy commands.
 
 | Action | Effect |
 | --- | --- |

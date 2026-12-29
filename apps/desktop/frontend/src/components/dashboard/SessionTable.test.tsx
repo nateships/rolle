@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SessionTable, useColumnWidths, type SetWidths } from "@/components/dashboard/SessionTable";
-import { api, Kind, type Session, type Workspace } from "@/lib/api";
+import { api, Kind, Status, type Session, type Workspace } from "@/lib/api";
 import { integration, session, ssoRole } from "@/test/fixtures";
 
 // Every column has a width that the user set, so no column fits its content.
@@ -80,12 +80,28 @@ describe("SessionTable", () => {
     expect(screen.getByText("Admin")).toBeInTheDocument();
   });
 
+  it("toggles only visible accounts without disturbing a filtered-out account", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("rolle.collapsed", JSON.stringify({ keys: ["acme:999", "acme:111"] }));
+    renderTable([...roles, ssoRole("Acme Dev", "222", "PowerUser"), iam]);
+    await user.click(screen.getByRole("button", { name: "Collapse all accounts" }));
+    expect(bodyRows()).toHaveLength(3);
+    expect(screen.queryByText("PowerUser")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Expand all accounts" }));
+    expect(bodyRows()).toHaveLength(6);
+    expect(JSON.parse(localStorage.getItem("rolle.collapsed")!)).toEqual({ keys: ["acme:999"] });
+  });
+
   it("keeps collapsed accounts open while searching", () => {
     localStorage.setItem("rolle.collapsed", JSON.stringify({ keys: ["acme:111"] }));
     const first = renderTable(roles);
     expect(screen.queryByText("Admin")).not.toBeInTheDocument();
     first.unmount();
     renderTable(roles, { searching: true });
+    expect(screen.queryByRole("button", { name: "Collapse all accounts" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Collapse Acme Prod" })).toBeDisabled();
+    fireEvent.click(screen.getByText("Acme Prod"));
+    expect(JSON.parse(localStorage.getItem("rolle.collapsed")!)).toEqual({ keys: ["acme:111"] });
     expect(screen.getByText("Admin")).toBeInTheDocument();
     expect(screen.getByText("ReadOnly")).toBeInTheDocument();
   });
@@ -196,6 +212,17 @@ describe("SessionTable appearance", () => {
     expect(JSON.parse(localStorage.getItem("rolle.sort")!)).toEqual({ sort: null });
   });
 
+  it("offers the same column settings through the visible picker and right click", async () => {
+    const user = userEvent.setup();
+    renderTable(roles);
+    await user.click(screen.getByRole("button", { name: "Choose columns" }));
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Region" }));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("columnheader", { name: /Region/ })).not.toBeInTheDocument();
+    fireEvent.contextMenu(screen.getByRole("columnheader", { name: /Session/ }));
+    expect(await screen.findByRole("menuitemcheckbox", { name: "Region" })).not.toBeChecked();
+  });
+
   it("stretches the account row across every column", () => {
     renderTable(roles);
     // Session, three optional columns, and Actions.
@@ -238,6 +265,23 @@ describe("SessionTable column fit", () => {
   });
   const colWidths = (container: HTMLElement) =>
     [...container.querySelectorAll("col")].slice(2, 5).map((c) => c.style.width);
+
+  it("keeps names and active actions available at the desktop minimum width", async () => {
+    const user = userEvent.setup();
+    mockLayout(682);
+    const active = session({ name: "alpha", status: Status.StatusActive, kind: Kind.KindAWSIAMUser });
+    const { container } = renderTable([active], { widths: {} });
+    const table = screen.getByRole("table");
+    expect(parseInt(table.style.minWidth)).toBeLessThanOrEqual(682);
+    const fixed = [...container.querySelectorAll("col")].reduce((w, col) => w + (parseInt(col.style.width) || 0), 0);
+    expect(682 - fixed).toBeGreaterThanOrEqual(160);
+    expect(screen.queryByRole("button", { name: "Open console" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    for (const name of ["Open terminal here", "Copy profile command", "Copy credentials as env"]) {
+      expect(await screen.findByRole("menuitem", { name })).not.toHaveAttribute("aria-disabled", "true");
+    }
+    expect(screen.getByRole("menuitem", { name: "Open console" })).toHaveAttribute("aria-disabled", "true");
+  });
 
   it("grows a column until its longest cell shows in full", () => {
     mockLayout(1200);

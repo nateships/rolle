@@ -16,6 +16,7 @@ function renderRow(
   opts: {
     integrations?: Integration[];
     tags?: Tag[];
+    settings?: Partial<NonNullable<Workspace["settings"]>>;
     onNeedsLogin?: (i: Integration, id?: string) => void;
     onNeedsSessionLogin?: (s: Session) => void;
     onTagClick?: (tag: string) => void;
@@ -29,6 +30,7 @@ function renderRow(
     sessions: [s],
     integrations: opts.integrations ?? [],
     tags: opts.tags ?? [],
+    settings: opts.settings,
   } as unknown as Workspace;
   return render(
     <TooltipProvider>
@@ -100,6 +102,19 @@ describe("SessionRow", () => {
     expect(screen.queryByRole("button", { name: /^start$/i })).not.toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
     expect(screen.getByText("1h 5m")).toBeInTheDocument();
+  });
+
+  it("uses the tray warning interval for expiring sessions and respects the opt-out", () => {
+    const s = { ...activeIAM(), expires: new Date(Date.now() + 4 * 60_000).toISOString() };
+    const first = renderRow(s);
+    expect(screen.queryByLabelText("Expiring soon")).not.toBeInTheDocument();
+    first.unmount();
+    const warning = renderRow(s, { settings: { notifyLeadMinutes: 5 } });
+    expect(screen.getByLabelText("Expiring soon")).toBeInTheDocument();
+    expect(screen.getByText("Active")).toBeInTheDocument();
+    warning.unmount();
+    renderRow(s, { settings: { notifyLeadMinutes: 5, notifyOff: true } });
+    expect(screen.queryByLabelText("Expiring soon")).not.toBeInTheDocument();
   });
 
   it("shows a kind badge only for IAM users and assume roles", () => {
@@ -731,8 +746,8 @@ describe("SessionRow appearance", () => {
     renderRow(session({ name: "personal", kind: Kind.KindAWSIAMUser, region: "us-west-2" }), {
       columns: ["state"],
     });
-    expect(screen.queryByTitle("Change the AWS profile name")).not.toBeInTheDocument();
-    expect(screen.queryByTitle("Change the region")).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/Change the AWS profile name/)).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/Change the region/)).not.toBeInTheDocument();
     expect(screen.getByText("Inactive")).toBeInTheDocument();
     // Start, Session, State, Actions.
     expect(screen.getAllByRole("cell")).toHaveLength(4);

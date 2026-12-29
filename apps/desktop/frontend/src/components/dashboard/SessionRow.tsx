@@ -52,6 +52,8 @@ export function SessionRow({
   session: s,
   workspace,
   nested,
+  lastRole,
+  narrow,
   columns = COLUMN_KEYS,
   onNeedsLogin,
   onNeedsSessionLogin,
@@ -61,6 +63,9 @@ export function SessionRow({
   session: Session;
   workspace: Workspace;
   nested?: boolean;
+  lastRole?: boolean;
+  /** Collect the active shortcuts in the row menu when space is tight. */
+  narrow?: boolean;
   /** The optional columns on show, in table order. Every one by default. */
   columns?: ColumnKey[];
   onNeedsLogin?: (integration: Integration, startSessionId?: string) => void;
@@ -89,6 +94,7 @@ export function SessionRow({
   const active = s.status === Status.StatusActive;
   const needsMFA = s.kind === Kind.KindAWSIAMUser && !!s.aws?.mfaDevice;
   const source = s.aws?.sourceSessionId ? workspace.sessions.find((x) => x.id === s.aws?.sourceSessionId) : undefined;
+  const subtitle = !nested && !compact ? sessionSubtitle(s) + (source ? ` · via ${source.name}` : "") : "";
 
   // conflictToast offers the fix, which starts the session after.
   function conflictToast(description: string, fix: () => void) {
@@ -306,19 +312,19 @@ export function SessionRow({
   // The optional cells. The table gives the ones on show and their order.
   const cells: Record<ColumnKey, React.ReactNode> = {
     profile: (
-      <TableCell key="profile">
+      <TableCell key="profile" className="pl-3">
         {isAWS ? (
           <button
             type="button"
             onClick={() => setEditing(profileTarget())}
             className={cn(
-              "inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-xs text-muted-foreground hover:bg-accent hover:text-foreground",
+              "max-w-full truncate rounded-md bg-foreground/5 px-1.5 py-0.5 align-middle font-mono text-xs text-foreground/80 hover:bg-accent hover:text-foreground",
               // The warning color stays on hover; it wins over hover:text-foreground through tailwind-merge.
               shadowedBy && "text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300",
             )}
-            title={shadowNote || "Change the AWS profile name"}
+            title={shadowNote || `Change the AWS profile name (${profileName})`}
           >
-            {shadowedBy && <TriangleAlert aria-label="Profile is shadowed" className="size-3" />}
+            {shadowedBy && <TriangleAlert aria-label="Profile is shadowed" className="mr-1 inline-block size-3" />}
             {profileName}
           </button>
         ) : (
@@ -327,13 +333,13 @@ export function SessionRow({
       </TableCell>
     ),
     region: (
-      <TableCell key="region">
+      <TableCell key="region" className="pl-3">
         {isAWS ? (
           <button
             type="button"
-            title="Change the region"
+            title={s.region ? `Change the region (${s.region})` : "Change the region"}
             onClick={() => setRegionOpen(true)}
-            className="rounded px-1.5 py-0.5 font-mono text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="-ml-1 max-w-full truncate rounded-md px-1 py-0.5 align-middle font-mono text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             {s.region || "—"}
           </button>
@@ -343,32 +349,15 @@ export function SessionRow({
       </TableCell>
     ),
     state: (
-      <TableCell key="state">
-        <span
-          className={cn(
-            // Inline, so the table can measure the content width.
-            "inline-flex items-center gap-1.5 font-mono text-xs tabular-nums",
-            active
-              ? "text-emerald-700 dark:text-emerald-300"
-              : s.expiredAt
-                ? "text-amber-700 dark:text-amber-400"
-                : "text-muted-foreground/70",
-          )}
-        >
-          {active ? (
-            <>
-              <span className="font-sans font-medium">Active</span>
-              <Countdown expires={s.expires} />
-            </>
-          ) : s.expiredAt ? (
-            <>
-              <span className="font-sans font-medium">Expired</span>
-              <Ago at={s.expiredAt} />
-            </>
-          ) : (
-            <span className="font-sans">Inactive</span>
-          )}
-        </span>
+      <TableCell key="state" className="pr-1">
+        {active || s.expiredAt ? (
+          <SessionTime active={active} at={active ? s.expires : s.expiredAt} settings={workspace.settings} />
+        ) : (
+          <span className="inline-flex items-center gap-1.5 pl-2 text-xs text-muted-foreground">
+            <span className="size-1.5 rounded-full bg-muted-foreground/50" />
+            Inactive
+          </span>
+        )}
       </TableCell>
     ),
   };
@@ -389,25 +378,25 @@ export function SessionRow({
             setSessionDragImage(e, s.name);
           }}
           className={cn(
-            "group border-b transition-colors hover:bg-muted/50",
-            nested && "bg-muted/15",
-            active && "bg-emerald-500/[0.04]",
+            "group border-b border-border/50 transition-colors hover:bg-muted/40 focus-within:bg-muted/40",
+            active && "bg-emerald-500/[0.055] hover:bg-emerald-500/10 focus-within:bg-emerald-500/10",
             s.hidden && "opacity-60",
           )}
         >
-          <TableCell className="pr-0">
-            <div className="flex items-center gap-1.5">
+          <TableCell className={cn("pl-3 pr-0", active && "shadow-[inset_3px_0_var(--color-brand-green)]")}>
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 aria-label={active ? "Stop" : "Start"}
+                title={`${active ? "Stop" : "Start"} ${s.name}`}
                 disabled={busy}
                 onClick={() => (active ? void stop() : begin())}
                 className={cn(
-                  "relative inline-flex size-7 items-center justify-center rounded-full border transition-colors disabled:opacity-60",
+                  "relative inline-flex size-7 items-center justify-center rounded-full border shadow-xs transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60",
                   compact && "size-6",
                   active
-                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300"
-                    : "border-border text-muted-foreground hover:border-foreground/40 hover:bg-accent hover:text-foreground",
+                    ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300"
+                    : "border-border bg-card text-muted-foreground hover:border-ring/60 hover:bg-ring/10 hover:text-ring dark:bg-muted/60",
                 )}
               >
                 {busy ? (
@@ -415,7 +404,7 @@ export function SessionRow({
                 ) : active ? (
                   <Square className="size-2.5 fill-current" />
                 ) : (
-                  <Play className="size-3 fill-current" />
+                  <Play className="ml-0.5 size-3 fill-current" />
                 )}
               </button>
               <button
@@ -433,19 +422,35 @@ export function SessionRow({
               </button>
             </div>
           </TableCell>
-          <TableCell>
-            <div className={cn("flex items-center gap-2.5", nested && "pl-10", compact && "gap-2")}>
-              {!nested && <CloudGlyph cloud={cloudOf(s.kind)} className={compact ? "size-6 p-1" : undefined} />}
+          <TableCell className={cn("relative pr-1.5 pl-3", !compact && "py-2.5")}>
+            {nested && (
+              <span aria-hidden className={cn("absolute inset-y-0 w-3.5", compact ? "left-6" : "left-7")}>
+                <span className="absolute inset-x-0 top-0 h-1/2 rounded-bl-[3px] border-b border-l" />
+                {!lastRole && <span className="absolute inset-y-0 left-0 border-l" />}
+              </span>
+            )}
+            <div className={cn("flex items-center gap-2.5", nested && (compact ? "pl-8.5" : "pl-10.5"))}>
+              {!nested && (
+                <CloudGlyph
+                  cloud={cloudOf(s.kind)}
+                  className={compact ? "size-6 p-1" : "rounded-lg border-border/70 bg-muted/30 shadow-xs"}
+                />
+              )}
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="flex items-center gap-1.5 truncate text-sm font-medium">
+                <div
+                  className={cn(
+                    "flex items-center gap-x-2 gap-y-1",
+                    compact ? "overflow-x-auto [scrollbar-width:none]" : "flex-wrap",
+                  )}
+                >
+                  <p title={s.name} className="max-w-full shrink-0 truncate text-sm font-medium">
                     {nested ? roleLabel(s.name) : s.name}
-                    {s.hidden && <EyeOff className="size-3 shrink-0 text-muted-foreground" aria-label="Hidden" />}
                   </p>
+                  {s.hidden && <EyeOff className="size-3 shrink-0 text-muted-foreground" aria-label="Hidden" />}
                   {badge && (
                     <Badge
                       variant="outline"
-                      className="h-5 shrink-0 px-1.5 text-[10px] font-normal text-muted-foreground"
+                      className="h-[18px] shrink-0 rounded-md border-border/60 bg-transparent px-1.5 text-[10px] font-medium text-muted-foreground"
                     >
                       {badge}
                     </Badge>
@@ -458,18 +463,22 @@ export function SessionRow({
                         initial={{ scale: 0.6, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         transition={{ type: "spring", stiffness: 500, damping: 28 }}
-                        className="inline-flex"
+                        className="inline-flex max-w-full"
                       >
                         <Badge
                           variant="secondary"
-                          className="group/chip h-5 shrink-0 gap-1 px-1.5 text-[10px] font-normal text-muted-foreground"
+                          className="group/chip h-5 max-w-full gap-1 rounded-md px-1.5 text-[11px] font-normal"
+                          style={
+                            t.color ? { backgroundColor: `color-mix(in srgb, ${t.color} 12%, transparent)` } : undefined
+                          }
                         >
                           <button
                             type="button"
                             onClick={() => onTagClick?.(name)}
-                            className="inline-flex items-center gap-1 hover:text-foreground"
+                            title={name}
+                            className="inline-flex min-w-0 items-center gap-1 hover:text-foreground"
                           >
-                            <TagGlyph tag={t} className="size-2.5" /> {name}
+                            <TagGlyph tag={t} className="size-2.5" /> <span className="truncate">{name}</span>
                           </button>
                           <button
                             type="button"
@@ -486,64 +495,59 @@ export function SessionRow({
                     );
                   })}
                 </div>
-                {!nested && !compact && (
-                  <p className="truncate font-mono text-[11px] text-muted-foreground">
-                    {sessionSubtitle(s)}
-                    {source ? ` · via ${source.name}` : ""}
+                {subtitle && (
+                  <p
+                    title={subtitle}
+                    className="mt-0.5 truncate font-mono text-[11px] tracking-[-0.01em] text-muted-foreground"
+                  >
+                    {subtitle}
                   </p>
                 )}
               </div>
             </div>
           </TableCell>
           {columns.map((k) => cells[k])}
-          <TableCell className="text-right">
-            <div className="flex items-center justify-end gap-0.5">
-              <div
-                className={cn(
-                  "flex items-center gap-0.5 transition-opacity",
-                  active ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
-                )}
-              >
-                {active && (
-                  <>
-                    <IconBtn
-                      label="Open terminal here"
-                      onClick={() => api.OpenTerminal(s.id).catch((e) => toast.error(errorMessage(e)))}
-                    >
-                      <SquareTerminal />
+          <TableCell className="pr-3 text-right">
+            <div className="flex items-center justify-end gap-1 text-muted-foreground">
+              {active && !narrow && (
+                <>
+                  <IconBtn
+                    label="Open terminal here"
+                    onClick={() => api.OpenTerminal(s.id).catch((e) => toast.error(errorMessage(e)))}
+                  >
+                    <SquareTerminal />
+                  </IconBtn>
+                  <IconBtn
+                    label="Open console"
+                    disabledReason={
+                      hasConsole(s.kind)
+                        ? undefined
+                        : "AWS opens the console for roles only. Add an assume-role session with this one as its source."
+                    }
+                    onClick={() => api.OpenConsole(s.id).catch((e) => toast.error(errorMessage(e)))}
+                  >
+                    <ExternalLink />
+                  </IconBtn>
+                  {isAWS && (
+                    <IconBtn label="Copy profile command" onClick={() => copy("profile")}>
+                      <Terminal />
                     </IconBtn>
-                    <IconBtn
-                      label="Open console"
-                      disabledReason={
-                        hasConsole(s.kind)
-                          ? undefined
-                          : "AWS opens the console for roles only. Add an assume-role session with this one as its source."
-                      }
-                      onClick={() => api.OpenConsole(s.id).catch((e) => toast.error(errorMessage(e)))}
-                    >
-                      <ExternalLink />
-                    </IconBtn>
-                    {isAWS && (
-                      <IconBtn label="Copy profile command" onClick={() => copy("profile")}>
-                        <Terminal />
-                      </IconBtn>
-                    )}
-                    <IconBtn label="Copy credentials as env" onClick={() => copy("env")}>
-                      <Clipboard />
-                    </IconBtn>
-                  </>
-                )}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon-sm" aria-label="More actions">
-                      <MoreHorizontal />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="min-w-56">
-                    <ActionItems actions={common} menu="dropdown" />
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+                  )}
+                  <IconBtn label="Copy credentials as env" onClick={() => copy("env")}>
+                    <Clipboard />
+                  </IconBtn>
+                </>
+              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon-sm" aria-label="More actions">
+                    <MoreHorizontal />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-56">
+                  <ActionItems actions={narrow ? contextActions : common} menu="dropdown" />
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
             <MFADialog
               open={mfaOpen}
@@ -608,13 +612,38 @@ function IconBtn({
   );
 }
 
-/** Time left on an active session. Ticks once a second on its own. */
-function Countdown({ expires }: { expires: string | null | undefined }) {
+/** Only the time cell ticks. Use the same warning interval as the tray. */
+function SessionTime({
+  active,
+  at,
+  settings,
+}: {
+  active: boolean;
+  at?: string | null;
+  settings: Workspace["settings"];
+}) {
   const now = useNow();
-  return <span>{remaining(expires, now)}</span>;
-}
-
-function Ago({ at }: { at: string }) {
-  const now = useNow();
-  return <span>{ago(at, now)}</span>;
+  const time = at ? Date.parse(at) : NaN;
+  const lead = (settings?.notifyLeadMinutes || 2) * 60_000;
+  const soon = active && !settings?.notifyOff && time > now && time - now <= lead;
+  const label = active ? "Active" : "Expired";
+  return (
+    <span
+      title={Number.isFinite(time) ? `${active ? "Expires" : "Expired"} ${new Date(time).toLocaleString()}` : undefined}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-mono text-[11px] tabular-nums",
+        active && !soon
+          ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+          : "bg-amber-500/10 text-amber-800 dark:text-amber-300",
+      )}
+    >
+      {soon ? (
+        <TriangleAlert aria-label="Expiring soon" className="size-3" />
+      ) : (
+        <span className={cn("size-1.5 rounded-full", active ? "bg-emerald-500 dark:bg-brand-green" : "bg-amber-500")} />
+      )}
+      <span className="font-sans text-xs font-medium">{label}</span>
+      {at && <span>{active ? remaining(at, now) : ago(at, now)}</span>}
+    </span>
+  );
 }

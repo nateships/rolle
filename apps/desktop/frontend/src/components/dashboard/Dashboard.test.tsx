@@ -65,6 +65,36 @@ describe("Dashboard", () => {
     expect(aside.style.width).toBe("256px");
   });
 
+  it("keeps the saved sidebar width when a small window temporarily limits it", () => {
+    const width = vi.spyOn(window, "innerWidth", "get").mockReturnValue(980);
+    localStorage.setItem("rolle.sidebar", "420");
+    renderDashboard();
+    const sidebar = screen.getByRole("complementary");
+    expect(sidebar.style.width).toBe("280px");
+    expect(localStorage.getItem("rolle.sidebar")).toBe("420");
+    width.mockReturnValue(1280);
+    fireEvent.resize(window);
+    expect(sidebar.style.width).toBe("420px");
+  });
+
+  it("keeps the current view visible when searching with the sidebar closed", async () => {
+    const user = userEvent.setup();
+    renderDashboard();
+    const favorites = screen.getByRole("button", { name: /^Favorites/ });
+    await user.click(favorites);
+    expect(favorites).toHaveAttribute("aria-current", "page");
+    await user.click(screen.getByRole("button", { name: "Hide sidebar" }));
+    const search = screen.getByRole("textbox", { name: "Search sessions" });
+    await user.type(search, "deployer");
+    expect(screen.getByRole("heading", { name: "Favorites" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Matching sessions" })).toHaveTextContent("1");
+    await user.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue("");
+    expect(screen.getByRole("status", { name: "Matching sessions" })).toHaveTextContent("2");
+    expect(rowNames()).toContain("AdministratorAccess");
+  });
+
   it("filters to active sessions", async () => {
     const user = userEvent.setup();
     renderDashboard();
