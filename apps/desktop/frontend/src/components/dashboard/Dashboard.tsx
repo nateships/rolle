@@ -1,13 +1,15 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
+  Activity,
   ArrowUpCircle,
   Building2,
+  ChevronDown,
   Cloud,
   Import,
   Keyboard,
   KeyRound,
   LayoutList,
-  ListFilter,
+  SlidersHorizontal,
   LogIn,
   LogOut,
   MoreHorizontal,
@@ -26,6 +28,7 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Events } from "@wailsio/runtime";
@@ -103,14 +106,29 @@ type Dialog =
 const SIDEBAR_KEY = "rolle.sidebar";
 const SIDEBAR_HIDDEN_KEY = "rolle.sidebar.hidden";
 const SIDEBAR_DEFAULT = 256;
-// The lockup is 48px tall: a 56px mark, a 64px wordmark, and 20px of right
-// padding. The macOS traffic lights end near x=70. This floor keeps the
-// lockup clear of them with a small gap.
+// Keep the lockup clear of the traffic lights on macOS.
 const SIDEBAR_MIN = 228;
 const SIDEBAR_MAX = 420;
+// Reserve room for the narrow table, including its margins, on small windows.
+const sidebarLimit = () => Math.max(SIDEBAR_MIN, Math.min(SIDEBAR_MAX, window.innerWidth - 700));
+
+const VIEW_NAMES: Record<string, string> = {
+  all: "All sessions",
+  active: "Active",
+  favorites: "Favorites",
+  "iam-users": "Users",
+  "assumed-roles": "Assumed roles",
+  hidden: "Hidden",
+};
 
 /** Sidebar width in pixels, kept between launches. */
 function useSidebarWidth() {
+  const [limit, setLimit] = useState(sidebarLimit);
+  useEffect(() => {
+    const resize = () => setLimit(sidebarLimit());
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
   const [width, setWidth] = useState(() => {
     try {
       const n = Number(localStorage.getItem(SIDEBAR_KEY));
@@ -126,7 +144,8 @@ function useSidebarWidth() {
       /* storage is optional */
     }
   }, [width]);
-  return [width, setWidth] as const;
+  // Keep the preferred width so it returns when the window grows.
+  return [Math.min(width, limit), setWidth, limit] as const;
 }
 
 /** Whether the sidebar is out of view, kept between launches. */
@@ -164,7 +183,7 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
       : undefined;
   const [query, setQuery] = useState("");
   const [widths, setWidths] = useColumnWidths();
-  const [sidebarWidth, setSidebarWidth] = useSidebarWidth();
+  const [sidebarWidth, setSidebarWidth, maxSidebarWidth] = useSidebarWidth();
   const [sidebarHidden, setSidebarHidden] = useSidebarHidden();
   // The chip row under the header, and the values picked in it. Closing the
   // row drops the picks, so a hidden filter never narrows the table.
@@ -276,8 +295,6 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
   const favoriteCount = workspace.sessions.filter((s) => !s.hidden && s.favorite).length;
   const hiddenCount = workspace.sessions.filter((s) => s.hidden).length;
   const tags = useMemo(() => workspace.tags ?? [], [workspace.tags]);
-  // A tag filter is "tag:<name>"; the other filters are keywords or integration ids.
-  const tagFilter = chosenFilter?.startsWith("tag:") ? chosenFilter.slice(4) : null;
   const tagCount = (tag: string) => workspace.sessions.filter((s) => !s.hidden && (s.tags ?? []).includes(tag)).length;
   // The tag a drag hovers over; the item lights up as a drop target.
   const [dropTag, setDropTag] = useState<string | null>(null);
@@ -373,6 +390,11 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
   // back to "All sessions". filterKeys holds exactly the items on show.
   const filterExists = filterKeys.includes(chosenFilter);
   const filter = filterExists ? chosenFilter : null;
+  const integration = workspace.integrations.find((i) => i.id === filter);
+  // A tag filter is "tag:<name>"; the other filters are keywords or integration ids.
+  const tagFilter = filter?.startsWith("tag:") ? filter.slice(4) : null;
+  const title = tagFilter ?? integration?.alias ?? VIEW_NAMES[filter ?? "all"];
+  const picked = refineCount(refine);
   // The list is not remounted between filters, so the scroll box goes back to the top itself.
   const scrollBox = useRef<HTMLDivElement>(null);
   const shownFilter = useRef(filter);
@@ -434,39 +456,39 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
       {!sidebarHidden && (
         <aside
           style={{ width: sidebarWidth }}
-          className="relative flex shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground"
+          className="relative flex shrink-0 flex-col border-r border-sidebar-border/70 bg-sidebar text-sidebar-foreground"
         >
-          <div className="drag flex h-[4.5rem] items-center justify-end px-5 pt-2">
-            <GopherLockup className="h-12" />
+          <div className="drag mac-inset flex h-[4.5rem] shrink-0 items-center px-5">
+            <GopherLockup className="h-10" />
           </div>
-          <nav className="flex-1 space-y-4 overflow-y-auto px-2 py-2">
-            <div>
+          <nav aria-label="Session views" className="flex-1 space-y-4 overflow-y-auto px-3 pb-3">
+            <div className="space-y-0.5 border-b border-sidebar-border/60 pb-3">
               <SideItem
                 active={filter === null}
                 onClick={() => setFilter(null)}
-                label="All sessions"
+                label={VIEW_NAMES.all}
                 hint={hintFor(null)}
                 count={visibleCount}
-                icon={<LayoutList className="size-3.5" />}
+                icon={<LayoutList className="size-4" />}
               />
               {active > 0 && (
                 <SideItem
                   active={filter === "active"}
                   onClick={() => setFilter("active")}
-                  label="Active"
+                  label={VIEW_NAMES.active}
                   hint={hintFor("active")}
                   count={active}
-                  dot="ok"
+                  icon={<Activity className="size-4 text-emerald-600 dark:text-brand-green" />}
                 />
               )}
               {favoriteCount > 0 && (
                 <SideItem
                   active={filter === "favorites"}
                   onClick={() => setFilter("favorites")}
-                  label="Favorites"
+                  label={VIEW_NAMES.favorites}
                   hint={hintFor("favorites")}
                   count={favoriteCount}
-                  icon={<Star className="size-3.5 fill-current text-brand-orange" />}
+                  icon={<Star className="size-4 fill-current text-brand-orange" />}
                   accent="var(--color-brand-orange)"
                   {...sessionDrop("favorites", "Added to favorites", (id) => api.SetFavorite(id, true))}
                 />
@@ -474,7 +496,7 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
             </div>
             <div>
               <div className="flex items-center pr-1">
-                <p className="flex-1 px-2 py-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                <p className="flex-1 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                   Tags
                 </p>
                 <span className="flex size-6 items-center justify-center">
@@ -577,10 +599,9 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
                   {showSection(sec.key) && (
                     <div>
                       <div className="flex items-center pr-1">
-                        {/* The mark trails the title: rows stay indented under it, so the hierarchy reads. */}
-                        <p className="flex flex-1 items-center gap-1.5 px-2 py-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                        <p className="flex flex-1 items-center gap-2.5 pl-2.5 py-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                          <CloudMark cloud={sec.mark} className="size-4" />
                           {sec.title}
-                          <CloudMark cloud={sec.mark} className="size-3" />
                         </p>
                         <span className="flex size-6 items-center justify-center">
                           <Button
@@ -694,9 +715,9 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
                   {sec.cloud === CloudKind.CloudAWS && showSection("aws-iam") && (
                     <div>
                       <div className="flex items-center pr-1">
-                        <p className="flex flex-1 items-center gap-1.5 px-2 py-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                        <p className="flex flex-1 items-center gap-2.5 pl-2.5 py-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                          <CloudMark cloud="aws" className="size-4" />
                           AWS IAM
-                          <CloudMark cloud="aws" className="size-3" />
                         </p>
                         <span className="flex size-6 items-center justify-center">
                           <Button
@@ -717,7 +738,7 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
                         <SideItem
                           active={filter === "iam-users"}
                           onClick={() => setFilter("iam-users")}
-                          label="Users"
+                          label={VIEW_NAMES["iam-users"]}
                           icon={<UserRound className="size-3.5" />}
                           hint={hintFor("iam-users")}
                           count={iamCount}
@@ -727,7 +748,7 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
                         <SideItem
                           active={filter === "assumed-roles"}
                           onClick={() => setFilter("assumed-roles")}
-                          label="Assumed roles"
+                          label={VIEW_NAMES["assumed-roles"]}
                           icon={<Waypoints className="size-3.5" />}
                           hint={hintFor("assumed-roles")}
                           count={roleCount}
@@ -747,7 +768,7 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
                       <SideItem
                         active={filter === "hidden"}
                         onClick={() => setFilter("hidden")}
-                        label="Hidden"
+                        label={VIEW_NAMES.hidden}
                         hint={hintFor("hidden")}
                         count={hiddenCount}
                         icon={<EyeOff className="size-3.5" />}
@@ -771,12 +792,14 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
               </div>
             )}
           </nav>
-          <div className="flex items-center justify-between border-t p-3 text-xs text-muted-foreground">
-            <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+          <div className="flex flex-wrap items-center justify-between gap-y-2 border-t border-sidebar-border/60 py-3 pr-3 pl-5 text-xs text-muted-foreground">
+            <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap font-medium tabular-nums">
               <span
                 className={cn(
                   "relative inline-block size-2 rounded-full",
-                  active > 0 ? "bg-emerald-400 text-emerald-400 pulse-ring" : "bg-muted-foreground/40",
+                  active > 0
+                    ? "bg-emerald-500 ring-4 ring-emerald-500/15 dark:bg-brand-green"
+                    : "bg-muted-foreground/40",
                 )}
               />
               {active} active
@@ -786,7 +809,7 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-6 gap-1 px-2 text-xs text-brand-blue hover:text-brand-blue"
+                  className="h-6 gap-1 px-2 text-xs text-ring hover:text-ring"
                   aria-label={`Update to ${update.version}`}
                   disabled={installing}
                   onClick={() => {
@@ -839,14 +862,14 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
             aria-label="Resize sidebar"
             aria-valuenow={sidebarWidth}
             aria-valuemin={SIDEBAR_MIN}
-            aria-valuemax={SIDEBAR_MAX}
+            aria-valuemax={maxSidebarWidth}
             onDoubleClick={() => setSidebarWidth(SIDEBAR_DEFAULT)}
             onMouseDown={(e) => {
               e.preventDefault();
               const startX = e.clientX;
               const startW = sidebarWidth;
               const move = (ev: MouseEvent) =>
-                setSidebarWidth(Math.max(SIDEBAR_MIN, Math.min(SIDEBAR_MAX, startW + ev.clientX - startX)));
+                setSidebarWidth(Math.max(SIDEBAR_MIN, Math.min(maxSidebarWidth, startW + ev.clientX - startX)));
               const up = () => {
                 window.removeEventListener("mousemove", move);
                 window.removeEventListener("mouseup", up);
@@ -864,7 +887,7 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
             which end near x=70. The padding clears them with the same gap the
             toolbar keeps between its own buttons. */}
         <header
-          className={cn("drag flex h-14 items-center gap-3 border-b px-5 pt-2", sidebarHidden && isMac && "pl-24")}
+          className={cn("drag flex h-[4.5rem] shrink-0 items-center gap-2 px-5", sidebarHidden && isMac && "pl-24")}
         >
           <span className="no-drag relative">
             {/* The header meets the window's top edge, so the badge hangs below the button. */}
@@ -874,43 +897,88 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
             <Button
               variant="ghost"
               size="icon-sm"
+              className="-ml-1 text-muted-foreground"
               aria-label={sidebarHidden ? "Show sidebar" : "Hide sidebar"}
               aria-pressed={!sidebarHidden}
               onClick={() => setSidebarHidden((h) => !h)}
             >
-              <PanelLeft className="size-4" />
+              <PanelLeft className="size-[18px]" />
             </Button>
           </span>
-          <Button
-            variant={filtersOpen ? "secondary" : "ghost"}
-            size="icon-sm"
-            className="no-drag relative"
-            aria-label="Filters"
-            aria-pressed={filtersOpen}
-            onClick={toggleFilters}
-          >
-            <ListFilter className="size-4" />
-            {refineCount(refine) > 0 && (
-              <span aria-hidden className="absolute right-1 top-1 size-1.5 rounded-full bg-brand-blue" />
-            )}
-          </Button>
-          <div className="no-drag relative max-w-sm flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <div className="mr-2 flex min-w-0 flex-1 items-center gap-2.5">
+            <span className="mx-1 h-4 w-px shrink-0 bg-border" />
+            <h1 className="truncate text-xl font-semibold tracking-tight" title={title}>
+              {title}
+            </h1>
+            <span
+              role="status"
+              aria-label="Matching sessions"
+              className="min-w-5 rounded-md bg-muted px-1.5 text-center text-xs leading-5 font-medium tabular-nums text-muted-foreground"
+            >
+              {sessions.length}
+            </span>
+          </div>
+          <div className="no-drag relative w-[32%] max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               ref={searchRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+              aria-label="Search sessions"
               placeholder="Search sessions"
-              className="h-8 pl-8"
+              className={cn(
+                "h-9 border-border/80 bg-card pr-9 pl-9 shadow-xs md:text-[13px] dark:bg-card/80",
+                !query && !isMac && "pr-16",
+              )}
             />
-            {held && <Key className="absolute right-2 top-1/2 h-5 -translate-y-1/2 text-[10px]">{combo("F")}</Key>}
+            {query ? (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+                aria-label="Clear search"
+                onClick={() => {
+                  setQuery("");
+                  searchRef.current?.focus();
+                }}
+              >
+                <X />
+              </Button>
+            ) : (
+              <Key
+                className={cn(
+                  "pointer-events-none absolute right-2 top-1/2 h-5 -translate-y-1/2 text-[10px]",
+                  !held && "bg-transparent text-muted-foreground shadow-none",
+                )}
+              >
+                {combo("F")}
+              </Key>
+            )}
           </div>
-          <div className="flex-1" />
+          <Button
+            variant="outline"
+            size="lg"
+            className={cn(
+              "no-drag gap-2 border-border/80 bg-card px-3 text-[13px] shadow-xs dark:bg-card/80",
+              filtersOpen &&
+                "border-ring/40 bg-ring/10 text-ring hover:bg-ring/15 hover:text-ring dark:border-ring/40 dark:bg-ring/10",
+            )}
+            aria-label="Filters"
+            aria-pressed={filtersOpen}
+            onClick={toggleFilters}
+          >
+            <SlidersHorizontal className="size-[15px]" />
+            <span>Filters</span>
+            {picked > 0 && <span className="text-xs tabular-nums">{picked}</span>}
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="sm" className="no-drag gap-1.5">
-                <Plus className="size-4" /> Add
+              <Button
+                size="lg"
+                className="no-drag gap-1.5 bg-brand-blue px-3 text-[13px] text-white shadow-xs hover:bg-brand-blue/90 dark:bg-blue-600 dark:hover:bg-blue-500"
+              >
+                <Plus className="size-4" /> Add <ChevronDown className="size-3.5 opacity-80" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-72">
@@ -976,7 +1044,7 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
             and only rows that change fade, so the header holds still. An empty
             state crossfades in and out; popLayout lifts the old content out of
             the flow so the new content never jumps. */}
-        <div ref={scrollBox} className="relative flex-1 overflow-y-auto">
+        <div className="relative flex min-h-0 flex-1 flex-col">
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.div
               key={sessions.length === 0 ? `empty:${filter ?? "all"}` : "list"}
@@ -984,22 +1052,18 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18, ease: [0.25, 0.1, 0.25, 1] }}
-              className="flex min-h-full flex-col p-4"
+              className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-5"
             >
-              {(() => {
-                const integ = workspace.integrations.find((i) => i.id === filter);
-                if (!integ || isLoggedIn(integ) || sessions.length === 0) return null;
-                return (
-                  <p className="mb-3 px-1 text-xs text-muted-foreground">
-                    <span className="font-medium text-foreground">{integ.alias}</span> is signed out. Start a role to
-                    sign in.
-                  </p>
-                );
-              })()}
+              {integration && !isLoggedIn(integration) && sessions.length > 0 && (
+                <p className="mb-3 px-1 text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground">{integration.alias}</span> is signed out. Start a role
+                  to sign in.
+                </p>
+              )}
               {sessions.length === 0 ? (
                 <Empty
                   hasAny={workspace.sessions.length > 0}
-                  integration={workspace.integrations.find((i) => i.id === filter) ?? null}
+                  integration={integration ?? null}
                   onImport={() => setDialog({ kind: "import" })}
                   onConnect={() => setDialog({ kind: "sso" })}
                   onSignIn={(integ) =>
@@ -1018,21 +1082,18 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
                   }
                 />
               ) : (
-                <div className="space-y-6">
-                  <section>
-                    <SessionTable
-                      sessions={sessions}
-                      workspace={workspace}
-                      searching={query.trim() !== ""}
-                      widths={widths}
-                      onWidths={setWidths}
-                      onNeedsLogin={needsLogin}
-                      onNeedsSessionLogin={needsSessionLogin}
-                      onTagClick={(tag) => setFilter(`tag:${tag}`)}
-                      shadows={workspace.shadowedProfiles ?? undefined}
-                    />
-                  </section>
-                </div>
+                <SessionTable
+                  scrollBox={scrollBox}
+                  sessions={sessions}
+                  workspace={workspace}
+                  searching={query.trim() !== ""}
+                  widths={widths}
+                  onWidths={setWidths}
+                  onNeedsLogin={needsLogin}
+                  onNeedsSessionLogin={needsSessionLogin}
+                  onTagClick={(tag) => setFilter(`tag:${tag}`)}
+                  shadows={workspace.shadowedProfiles ?? undefined}
+                />
               )}
             </motion.div>
           </AnimatePresence>
@@ -1206,10 +1267,10 @@ function SideItem({
       {...rest}
       style={accent ? ({ "--pop-color": accent } as React.CSSProperties) : undefined}
       className={cn(
-        "group relative flex items-center rounded-md pr-1 transition-colors",
+        "group relative flex items-center rounded-lg transition-colors",
         active
-          ? "bg-sidebar-accent text-sidebar-accent-foreground"
-          : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
+          ? "bg-brand-blue/10 font-semibold text-brand-blue dark:bg-ring/15 dark:text-ring"
+          : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
         dropping && "bg-sidebar-accent/60 text-foreground ring-1 ring-ring",
         popped && "drop-pop",
       )}
@@ -1217,16 +1278,20 @@ function SideItem({
       <button
         type="button"
         onClick={onClick}
+        aria-current={active ? "page" : undefined}
         aria-describedby={state || managed ? describedBy : undefined}
-        className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left text-sm"
+        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm focus-visible:outline-2 focus-visible:outline-ring"
       >
         {/* Fixed slot for the icon or the dot keeps every label in one column. */}
-        <span title={state || undefined} className="flex size-3.5 shrink-0 items-center justify-center">
+        <span title={state || undefined} className="flex size-4 shrink-0 items-center justify-center">
           {icon}
           {dot && (
             <span
               aria-hidden
-              className={cn("size-1.5 rounded-full", dot === "ok" ? "bg-emerald-400" : "bg-muted-foreground/40")}
+              className={cn(
+                "size-[7px] rounded-full",
+                dot === "ok" ? "bg-emerald-500 dark:bg-brand-green" : "border border-muted-foreground/70",
+              )}
             />
           )}
         </span>
@@ -1243,24 +1308,25 @@ function SideItem({
             // plays on the new number.
             key={count}
             className={cn(
-              "rounded-full px-1.5 py-px text-[10px] tabular-nums",
-              active ? "bg-background/70 text-foreground/70" : "bg-muted text-muted-foreground",
+              "ml-auto min-w-5 rounded-md px-1.5 text-center text-[11px] leading-[18px] font-medium tabular-nums",
+              active ? "bg-brand-blue/10 dark:bg-ring/15" : "text-muted-foreground",
+              hint && "invisible",
               popped && count !== countAtPop && "count-bump",
             )}
           >
             {count}
           </span>
         )}
-        <span className="flex-1" />
       </button>
       {(state || managed) && (
         <span id={describedBy} hidden>
           {[state, managed].filter(Boolean).join(". ")}
         </span>
       )}
-      {/* Fixed slot keeps counts aligned whether or not a row has a control. */}
-      <span className="flex size-6 shrink-0 items-center justify-center">{trailing}</span>
-      {hint && <Key className="absolute right-1.5 top-1/2 h-5 -translate-y-1/2 text-[10px]">{hint}</Key>}
+      {trailing && <span className="mr-1 flex size-6 shrink-0 items-center justify-center">{trailing}</span>}
+      {hint && (
+        <Key className="pointer-events-none absolute right-1.5 top-1/2 h-5 -translate-y-1/2 text-[10px]">{hint}</Key>
+      )}
       {dropLine && (
         <span
           aria-hidden

@@ -170,24 +170,6 @@ body {
 .no-drag {
   --wails-draggable: no-drag;
 }
-@keyframes pulse-ring {
-  0% {
-    transform: scale(1);
-    opacity: 0.7;
-  }
-  100% {
-    transform: scale(2.2);
-    opacity: 0;
-  }
-}
-.pulse-ring::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background: currentColor;
-  animation: pulse-ring 1.6s ease-out infinite;
-}
 
 /* A sidebar item that just took a drop: a bounce, and a ring in the item's
    own color that expands and fades. --pop-color comes from the item. */

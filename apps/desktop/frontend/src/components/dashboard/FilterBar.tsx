@@ -108,7 +108,7 @@ export function FilterBar({
     onChange({ ...value, [key]: on ? [...value[key], v] : value[key].filter((x) => x !== v) });
 
   return (
-    <div role="toolbar" aria-label="Filters" className="flex flex-wrap items-center gap-2 border-b px-5 py-2">
+    <div role="toolbar" aria-label="Filters" className="flex flex-wrap items-center gap-2 px-5 pb-4">
       {facets.map((f) => {
         const picked = value[f.key];
         // One pick names itself; more show a count.
@@ -122,14 +122,17 @@ export function FilterBar({
           <DropdownMenu key={f.key}>
             <DropdownMenuTrigger asChild>
               <Button
-                variant={picked.length > 0 ? "default" : "secondary"}
+                variant="outline"
                 size="sm"
-                className={cn("h-7 gap-1.5 rounded-full px-3 text-xs", picked.length === 0 && "text-muted-foreground")}
+                className={cn(
+                  "h-7 max-w-52 gap-1.5 rounded-md bg-card text-xs text-muted-foreground dark:bg-card",
+                  picked.length > 0 && "border-ring/40 bg-ring/10 text-ring dark:border-ring/40 dark:bg-ring/10",
+                )}
                 aria-label={`Filter by ${f.label.toLowerCase()}`}
                 data-picked={picked.length}
               >
                 <span className="[&>svg]:size-3.5">{f.icon}</span>
-                {text}
+                <span className="truncate">{text}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-44">

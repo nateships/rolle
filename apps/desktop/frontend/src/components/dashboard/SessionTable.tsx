@@ -1,6 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { ArrowDown, ArrowUp, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, Eye, EyeOff } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Columns3,
+  Copy,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   ContextMenu,
@@ -11,6 +21,15 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { ActionItems, type Action } from "@/components/ActionMenu";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { copyText } from "@/lib/clipboard";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CloudGlyph } from "@/components/Brand";
@@ -69,8 +88,9 @@ export function groupSessions(sessions: Session[], flat = false): Row[] {
 export type ColumnWidths = { profile: number; region: number; state: number };
 /** The widths that the user set. A column without one fits its content. */
 export type SetWidths = Partial<ColumnWidths>;
-/** A column that the user did not set is this wide, or wider when a cell needs more. */
+/** Starting widths before adapting to a small window or unusually wide content. */
 const DEFAULT_WIDTHS: ColumnWidths = { profile: 150, region: 130, state: 130 };
+const NARROW_WIDTHS: ColumnWidths = { profile: 86, region: 100, state: 130 };
 /** A column never leaves this range. Cells clip what does not fit. */
 const MIN_WIDTHS: ColumnWidths = { profile: 70, region: 90, state: 120 };
 const MAX_WIDTH = 320;
@@ -79,6 +99,7 @@ const SESSION_MIN = 160;
 /** The play and star column, and the Actions column. */
 const LEAD_WIDTH = 84;
 const ACTIONS_WIDTH = 184;
+const MENU_WIDTH = 52;
 const COLUMN_LABELS = { session: "Session", profile: "Profile", region: "Region", state: "State" } as const;
 const WIDTHS_KEY = "rolle.columns";
 const COLUMNS_KEY = "rolle.columns.shown";
@@ -106,8 +127,9 @@ function contentWidth(table: HTMLTableElement, column: number): number {
   let widest = 0;
   // An account row spans these columns with one cell, so it has no cell at this position.
   for (const cell of table.querySelectorAll(`tr > :nth-child(${column + 1})`)) {
-    // A cell holds one inline element that does not shrink with the column.
-    const content = cell.firstElementChild?.getBoundingClientRect().width ?? 0;
+    // Measure the full value even when the column is currently clipped.
+    const child = cell.firstElementChild;
+    const content = child ? Math.max(child.getBoundingClientRect().width, child.scrollWidth) : 0;
     const style = getComputedStyle(cell);
     const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
     widest = Math.max(widest, Math.ceil(content + padding));
@@ -120,10 +142,18 @@ function contentWidth(table: HTMLTableElement, column: number): number {
  * its default width until its widest cell shows in full. The growth stops at
  * MAX_WIDTH, and it stops when the Session column is down to SESSION_MIN.
  */
-function fitWidths(table: HTMLTableElement, shown: ColumnKey[], set: SetWidths): ColumnWidths {
-  const fit = { ...DEFAULT_WIDTHS };
-  let room = table.clientWidth - LEAD_WIDTH - ACTIONS_WIDTH - SESSION_MIN;
-  for (const k of shown) room -= set[k] ?? DEFAULT_WIDTHS[k];
+function fitWidths(table: HTMLTableElement, shown: ColumnKey[], set: SetWidths) {
+  // Measure the viewport even if the user's widths made the table scroll.
+  // Use the defaults for the breakpoint so dragging a divider never moves the actions.
+  const available = table.parentElement!.clientWidth;
+  const full = LEAD_WIDTH + ACTIONS_WIDTH + SESSION_MIN + shown.reduce((n, k) => n + DEFAULT_WIDTHS[k], 0);
+  const narrow = available > 0 && available < full;
+  const fit = { ...(narrow ? NARROW_WIDTHS : DEFAULT_WIDTHS) };
+  // Give names priority over unused space around a short profile. A long
+  // profile can still grow during the measurement pass below.
+  if (available >= full) fit.profile = Math.min(NARROW_WIDTHS.profile + available - full, DEFAULT_WIDTHS.profile);
+  let room = available - LEAD_WIDTH - (narrow ? MENU_WIDTH : ACTIONS_WIDTH) - SESSION_MIN;
+  for (const k of shown) room -= set[k] ?? fit[k];
   shown.forEach((k, i) => {
     if (set[k] !== undefined) return;
     // The first two table columns are the play column and the Session column.
@@ -131,7 +161,7 @@ function fitWidths(table: HTMLTableElement, shown: ColumnKey[], set: SetWidths):
     fit[k] += grow;
     room -= grow;
   });
-  return fit;
+  return { ...fit, narrow };
 }
 
 function readJSON<T>(key: string, fallback: T): T {
@@ -199,7 +229,16 @@ function useCollapsed() {
       /* storage is optional */
     }
   }, [collapsed]);
-  const toggle = (key: string) => setCollapsed((c) => (c.includes(key) ? c.filter((k) => k !== key) : [...c, key]));
+  const toggle = (keys: string[]) =>
+    setCollapsed((current) => {
+      const next = new Set(current);
+      const expand = keys.every((key) => next.has(key));
+      for (const key of keys) {
+        if (expand) next.delete(key);
+        else next.add(key);
+      }
+      return [...next];
+    });
   return [collapsed, toggle] as const;
 }
 
@@ -246,6 +285,7 @@ export function sortRows(rows: Row[], sort: Sort): Row[] {
 
 type TableProps = {
   sessions: Session[];
+  scrollBox?: React.Ref<HTMLDivElement>;
   workspace: Workspace;
   /** A search is in progress: every account shows its matching roles. */
   searching?: boolean;
@@ -263,6 +303,7 @@ type TableProps = {
 
 export function SessionTable({
   sessions,
+  scrollBox,
   workspace,
   searching,
   widths,
@@ -280,6 +321,10 @@ export function SessionTable({
   const flat = !!workspace.settings?.flatList;
   const compact = !!workspace.settings?.compact;
   const rows = useMemo(() => sortRows(groupSessions(sessions, flat), sort), [sessions, sort, flat]);
+  const accounts = rows.filter((r) => r.group).map((r) => r.key);
+  const closed = useMemo(() => new Set(collapsed), [collapsed]);
+  const allClosed = accounts.every((key) => closed.has(key));
+  const toggleLabel = allClosed ? "Expand all accounts" : "Collapse all accounts";
   // The optional columns on show, in table order.
   const shown = order.filter((k) => columns[k]);
   // A hidden column stops sorting the table; the header could not show it.
@@ -291,7 +336,7 @@ export function SessionTable({
   // Fit the columns when the table mounts, when it changes size, and when the
   // content of a cell changes.
   const tableRef = useRef<HTMLTableElement>(null);
-  const [fit, setFit] = useState(DEFAULT_WIDTHS);
+  const [fit, setFit] = useState({ ...DEFAULT_WIDTHS, narrow: false });
   useLayoutEffect(() => {
     const table = tableRef.current;
     if (!table) return;
@@ -301,11 +346,11 @@ export function SessionTable({
         order.filter((k) => columns[k]),
         widths,
       );
-      setFit((prev) => (COLUMN_KEYS.every((k) => next[k] === prev[k]) ? prev : next));
+      setFit((prev) => (next.narrow === prev.narrow && COLUMN_KEYS.every((k) => next[k] === prev[k]) ? prev : next));
     };
     measure();
     const resized = new ResizeObserver(measure);
-    resized.observe(table);
+    resized.observe(table.parentElement!);
     const changed = new MutationObserver(measure);
     changed.observe(table, { childList: true, characterData: true, subtree: true });
     return () => {
@@ -315,6 +360,8 @@ export function SessionTable({
   }, [columns, order, widths]);
   // The width of each column on screen.
   const actual: ColumnWidths = { ...fit, ...widths };
+  const actionsWidth = fit.narrow ? MENU_WIDTH : ACTIONS_WIDTH;
+  const minWidth = LEAD_WIDTH + SESSION_MIN + actionsWidth + shown.reduce((sum, k) => sum + actual[k], 0);
 
   // A header click sorts ascending, again descending, a third time clears it.
   function sortButton(key: NonNullable<Sort>["key"]) {
@@ -324,10 +371,13 @@ export function SessionTable({
       <button
         type="button"
         onClick={() => setSort(!on ? { key, dir: "asc" } : sort.dir === "asc" ? { key, dir: "desc" } : null)}
-        className="group -mx-1 inline-flex items-center gap-1 rounded px-1 hover:text-foreground"
+        className={cn(
+          "group -mx-1 inline-flex items-center gap-1 rounded px-1 hover:text-foreground",
+          on && "text-ring",
+        )}
       >
         {COLUMN_LABELS[key]}
-        <Arrow className={cn("size-3", !on && "opacity-0 group-hover:opacity-60")} />
+        <Arrow className={cn("size-3", !on && "opacity-0 group-hover:opacity-70 group-focus-visible:opacity-70")} />
       </button>
     );
   }
@@ -430,27 +480,51 @@ export function SessionTable({
     };
   }
 
-  // The actions column is pinned to the right edge, so the last divider only marks the boundary.
+  // Actions have a fixed width, so the last divider only marks the boundary.
   const divider = <span aria-hidden="true" className="absolute inset-y-2 -right-px w-px bg-border/60" />;
 
+  // Both pickers stay open for multiple changes.
+  const columnProps = (key: ColumnKey) => ({
+    checked: columns[key],
+    onCheckedChange: (on: boolean) => showColumn(key, on),
+    onSelect: (e: Event) => e.preventDefault(),
+  });
+
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
+    <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-border/75 bg-card shadow-xs">
       {/* Cells clip what does not fit. `clip` (not `hidden`) keeps a cell from scrolling when a clipped child takes focus. */}
-      <Table ref={tableRef} className={cn("table-fixed [&_td]:overflow-clip", compact && "[&_td]:py-1")}>
+      <Table
+        ref={tableRef}
+        containerRef={scrollBox}
+        style={{ minWidth }}
+        className={cn("table-fixed [&_td]:overflow-clip", compact && "[&_td]:py-1")}
+      >
         <colgroup>
           <col style={{ width: LEAD_WIDTH }} />
           <col />
           {shown.map((k) => (
             <col key={k} style={{ width: actual[k] }} />
           ))}
-          <col style={{ width: ACTIONS_WIDTH }} />
+          <col style={{ width: actionsWidth }} />
         </colgroup>
-        <TableHeader>
+        <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_var(--border)] [&_th]:bg-muted/45 [&_th]:px-3 [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground">
           {/* Right-click the header row to choose the columns. */}
           <ContextMenu>
             <ContextMenuTrigger asChild>
               <TableRow className="hover:bg-transparent">
-                <TableHead />
+                <TableHead>
+                  {accounts.length > 0 && !searching && (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      title={toggleLabel}
+                      aria-label={toggleLabel}
+                      onClick={() => toggle(accounts)}
+                    >
+                      {allClosed ? <ChevronsUpDown /> : <ChevronsDownUp />}
+                    </Button>
+                  )}
+                </TableHead>
                 <TableHead aria-sort={ariaSort("session")} className="relative">
                   {sortButton("session")}
                   {shown.length > 0 ? resizer(shown[0]) : divider}
@@ -467,20 +541,34 @@ export function SessionTable({
                     {i + 1 < shown.length ? resizer(shown[i + 1], k) : divider}
                   </TableHead>
                 ))}
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>
+                  <div className="flex items-center justify-end gap-2">
+                    <span className={fit.narrow ? "sr-only" : undefined}>Actions</span>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon-sm" title="Choose columns" aria-label="Choose columns">
+                          <Columns3 className="size-[15px]" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="min-w-40">
+                        <DropdownMenuLabel>Columns</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        {COLUMN_KEYS.map((k) => (
+                          <DropdownMenuCheckboxItem key={k} {...columnProps(k)}>
+                            {COLUMN_LABELS[k]}
+                          </DropdownMenuCheckboxItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </TableHead>
               </TableRow>
             </ContextMenuTrigger>
             <ContextMenuContent className="min-w-40">
               <ContextMenuLabel>Columns</ContextMenuLabel>
               <ContextMenuSeparator />
               {COLUMN_KEYS.map((k) => (
-                <ContextMenuCheckboxItem
-                  key={k}
-                  checked={columns[k]}
-                  onCheckedChange={(on) => showColumn(k, on)}
-                  // The menu stays open, so several columns toggle in one go.
-                  onSelect={(e) => e.preventDefault()}
-                >
+                <ContextMenuCheckboxItem key={k} {...columnProps(k)}>
                   {COLUMN_LABELS[k]}
                 </ContextMenuCheckboxItem>
               ))}
@@ -494,6 +582,7 @@ export function SessionTable({
                 <SessionRow
                   key={r.key}
                   session={r.session}
+                  narrow={fit.narrow}
                   workspace={workspace}
                   columns={shown}
                   onNeedsLogin={onNeedsLogin}
@@ -502,7 +591,7 @@ export function SessionTable({
                   shadows={shadows}
                 />,
               ];
-            const open = searching || !collapsed.includes(r.key);
+            const open = searching || !closed.has(r.key);
             const out = [
               <AccountRow
                 key={r.key}
@@ -510,18 +599,20 @@ export function SessionTable({
                 open={open}
                 compact={compact}
                 span={shown.length + 2}
-                onToggle={() => toggle(r.key)}
+                onToggle={searching ? undefined : () => toggle([r.key])}
               />,
             ];
             if (open)
               out.push(
-                ...r.sessions.map((s) => (
+                ...r.sessions.map((s, index) => (
                   <SessionRow
                     key={s.id}
                     session={s}
                     workspace={workspace}
                     columns={shown}
                     nested
+                    lastRole={index === r.sessions.length - 1}
+                    narrow={fit.narrow}
                     onNeedsLogin={onNeedsLogin}
                     onNeedsSessionLogin={onNeedsSessionLogin}
                     onTagClick={onTagClick}
@@ -546,16 +637,15 @@ function AccountRow({
 }: {
   row: Row & { group: true };
   open: boolean;
-  /** One line: the name, the account ID, and the role count side by side. */
   compact: boolean;
   /** How many columns the label spans: Session, the optional columns, and Actions. */
   span: number;
-  onToggle: () => void;
+  /** Search keeps matches open without changing the stored collapse state. */
+  onToggle?: () => void;
 }) {
   const active = row.sessions.filter((s) => s.status === Status.StatusActive).length;
   const allHidden = row.sessions.every((s) => s.hidden);
   const actions: Action[] = [
-    { label: open ? "Collapse" : "Expand", icon: open ? <ChevronsDownUp /> : <ChevronsUpDown />, onSelect: onToggle },
     {
       label: "Copy account ID",
       icon: <Copy />,
@@ -573,6 +663,12 @@ function AccountRow({
           .catch((e) => toast.error(errorMessage(e))),
     },
   ];
+  if (onToggle)
+    actions.unshift({
+      label: open ? "Collapse" : "Expand",
+      icon: open ? <ChevronsDownUp /> : <ChevronsUpDown />,
+      onSelect: onToggle,
+    });
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
@@ -582,35 +678,41 @@ function AccountRow({
           transition={{ duration: 0.15 }}
           onClick={onToggle}
           className={cn(
-            "cursor-pointer select-none border-b bg-muted/40 transition-colors hover:bg-muted/60",
-            active > 0 && "bg-emerald-500/[0.04]",
+            "select-none border-b border-border/50 bg-muted/55 transition-colors",
+            onToggle && "cursor-pointer hover:bg-muted",
           )}
         >
-          <TableCell className="pr-0">
+          <TableCell className="pl-3 pr-0">
             {/* The row toggles on click; this button gives the keyboard the same control. */}
             <button
               type="button"
+              disabled={!onToggle}
               aria-expanded={open}
               aria-label={`${open ? "Collapse" : "Expand"} ${row.label}`}
               onClick={(e) => {
                 e.stopPropagation();
-                onToggle();
+                onToggle?.();
               }}
-              className="ml-1.5 inline-flex rounded-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              className="flex size-7 items-center justify-center rounded-md text-muted-foreground enabled:hover:bg-accent enabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
             >
               <ChevronRight className={cn("size-4 transition-transform", open && "rotate-90")} />
             </button>
           </TableCell>
-          <TableCell colSpan={span}>
-            <div className={cn("flex items-center gap-2.5", compact && "gap-2")}>
-              <CloudGlyph cloud="aws" className={compact ? "size-6 p-1" : undefined} />
-              <div className={cn("min-w-0", compact && "flex items-baseline gap-2")}>
-                <p className="truncate text-sm font-medium">{row.label}</p>
-                <p className="truncate font-mono text-[11px] text-muted-foreground">
-                  {row.accountId} · {row.sessions.length} {row.sessions.length === 1 ? "role" : "roles"}
-                  {active > 0 ? ` · ${active} active` : ""}
-                </p>
-              </div>
+          <TableCell colSpan={span} className="px-3">
+            <div className="flex items-center gap-2.5">
+              <CloudGlyph cloud="aws" className={compact ? "size-6 p-1" : "rounded-lg border-border/70 shadow-xs"} />
+              <p className="truncate text-sm font-semibold" title={row.label}>
+                {row.label}
+              </p>
+              <p className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                {row.accountId} · {row.sessions.length} {row.sessions.length === 1 ? "role" : "roles"}
+              </p>
+              {active > 0 && (
+                <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                  <span className="size-1.5 rounded-full bg-emerald-500 dark:bg-brand-green" />
+                  {active} active
+                </span>
+              )}
             </div>
           </TableCell>
         </motion.tr>
