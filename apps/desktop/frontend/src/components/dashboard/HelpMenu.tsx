@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { api, errorMessage } from "@/lib/api";
 
-const SITE = "https://getrolle.com";
+const SITE = "https://rolle.nateships.dev";
 const DOCS = `${SITE}/docs`;
 
 /** The help button at the bottom of the sidebar: docs, changelog, bug form, support bundle, about. */

@@ -38,5 +38,5 @@ export default defineConfig({
     og: { logo: "/mark.svg", palette: { background: "#101114", foreground: "#F4F0E8", muted: "#B4B8C0" } },
   },
   // A static build: vercel.json runs it with no framework preset.
-  deployment: { site: "https://getrolle.com" },
+  deployment: { site: "https://rolle.nateships.dev" },
 });

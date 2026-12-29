@@ -17,10 +17,10 @@ describe("HelpMenu", () => {
     render(<HelpMenu onAbout={vi.fn()} />);
     await open(user);
     await user.click(screen.getByRole("menuitem", { name: /documentation/i }));
-    expect(openUrl).toHaveBeenCalledWith("https://getrolle.com/docs");
+    expect(openUrl).toHaveBeenCalledWith("https://rolle.nateships.dev/docs");
     await open(user);
     await user.click(screen.getByRole("menuitem", { name: /changelog/i }));
-    expect(openUrl).toHaveBeenCalledWith("https://getrolle.com/changelog");
+    expect(openUrl).toHaveBeenCalledWith("https://rolle.nateships.dev/changelog");
   });
 
   it("has an About item", async () => {

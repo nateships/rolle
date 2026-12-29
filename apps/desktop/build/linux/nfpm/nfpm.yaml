@@ -12,7 +12,7 @@ priority: "extra"
 maintainer: "nateships <nateships@users.noreply.github.com>"
 description: "Assume any role, any cloud"
 vendor: "nateships"
-homepage: "https://getrolle.com"
+homepage: "https://rolle.nateships.dev"
 license: "GPL-3.0"
 release: "1"
 
