@@ -37,12 +37,11 @@ html {
 
 body {
   margin: 0;
-  height: 100dvh;
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   padding-inline: var(--gutter);
-  overflow: hidden;
 }
 
 a {
@@ -69,10 +68,9 @@ ul {
 /* Main: one row of copy, then the app fills what is left. */
 main {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   gap: clamp(0.9rem, 2.2vh, 1.75rem);
   padding-block: clamp(0.25rem, 1.5vh, 1rem) clamp(0.75rem, 2.5vh, 1.5rem);
-  min-height: 0;
   min-width: 0;
 }
 
@@ -81,14 +79,6 @@ main,
 footer {
   position: relative;
   z-index: 1;
-}
-
-@media (max-width: 58rem) {
-  body {
-    height: auto;
-    min-height: 100dvh;
-    overflow: auto;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

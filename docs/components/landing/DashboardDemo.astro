@@ -2,57 +2,79 @@
 import { sessions } from "./demo-sessions";
 import GopherRig from "./GopherRig.astro";
 import "./dashboard-demo.css";
+
+// The toolbar also offers the sidebar views when the miniature is too narrow for both panes.
+const views = [
+  { label: "All sessions", filter: "all", icon: "M3 4h6v6H3zM3 14h6v6H3zM13 5h8m-8 4h5m-5 6h8m-8 4h5", count: 7 },
+  { label: "Active", filter: "active", icon: "M2 12h5l3-10 5 20 3-10h4", count: 1 },
+  { label: "Favorites", filter: "favorites", icon: "m12 2 3 6.5 7 1-5 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5-5 7-1Z", count: 2 },
+  { section: "Tags", label: "Production", filter: "tag:Production", icon: "m12 3 8 3v6q0 6-8 9-8-3-8-9V6Z", count: 1 },
+  { label: "Sandbox", filter: "tag:Sandbox", icon: "M3 4h9l10 10-8 8L3 12ZM8 8h.1", count: 0 },
+  { section: "AWS Identity Center", vendor: "aws-dark", label: "acme", filter: "cloud:aws" },
+  { label: "acme-eu", filter: "cloud:none" },
+  { section: "AWS IAM", vendor: "aws-dark", label: "Users", filter: "kind:iam", icon: "M5 21a7 7 0 0 1 14 0M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0", count: 1 },
+  { label: "Assumed roles", filter: "kind:assume", icon: "M5 13a3 3 0 1 1 0-6 3 3 0 0 1 0 6Zm14 4a3 3 0 1 1 0-6 3 3 0 0 1 0 6ZM8 10h12l-3-3M16 14H4l3 3", count: 1 },
+  { section: "Azure tenants", vendor: "azure", label: "contoso", filter: "cloud:azure" },
+  { section: "Google Cloud", vendor: "gcp", label: "gcp", filter: "cloud:gcp" },
+];
 ---
 
 <div class="stage" id="stage">
   <div class="stack" id="stack">
     <div class="app" id="app" aria-label="A working miniature of the rolle dashboard. Start and stop sessions, open a terminal.">
       <div class="titlebar" aria-hidden="true"><i></i><i></i><i></i><span>rolle</span></div>
-      <aside class="side" aria-label="Filters">
+      <aside class="side" id="demo-side" aria-label="Session views">
         <div class="brand"><GopherRig /></div>
-        <div>
-          <ul>
-            <li class="on" role="button" tabindex="0" data-filter="all">All sessions <b data-count="all">7</b></li>
-            <li role="button" tabindex="0" data-filter="active"><i></i>Active <b id="side-active" data-count="active">1</b></li>
-            <li role="button" tabindex="0" data-filter="favorites"><i class="star"></i>Favorites <b data-count="favorites">2</b></li>
-          </ul>
-          <p class="h">Tags</p>
-          <ul>
-            <li role="button" tabindex="0" data-filter="tag:Production"><i class="shield"></i>Production <b data-count="tag:Production">1</b></li>
-            <li role="button" tabindex="0" data-filter="tag:Sandbox"><i class="sandbox"></i>Sandbox <b data-count="tag:Sandbox">0</b></li>
-          </ul>
-          <p class="h">AWS Identity Center</p>
-          <ul>
-            <li role="button" tabindex="0" data-filter="cloud:aws"><i></i>acme</li>
-            <li role="button" tabindex="0" data-filter="cloud:none"><i class="off"></i>acme-eu</li>
-          </ul>
-          <p class="h">AWS IAM</p>
-          <ul>
-            <li role="button" tabindex="0" data-filter="kind:iam">Users <b>1</b></li>
-            <li role="button" tabindex="0" data-filter="kind:assume">Assumed roles <b>1</b></li>
-          </ul>
-          <p class="h">Azure tenants</p>
-          <ul>
-            <li role="button" tabindex="0" data-filter="cloud:azure"><i></i>contoso</li>
-          </ul>
-          <p class="h">Google Cloud</p>
-          <ul>
-            <li role="button" tabindex="0" data-filter="cloud:gcp"><i></i>gcp</li>
-          </ul>
+        <div class="views">
+          {views.map((view) => (
+            <>
+              {view.section && (
+                <p class="h">
+                  {view.vendor && <img src={`/vendors/${view.vendor}.svg`} alt="" />}
+                  {view.section}
+                </p>
+              )}
+              <button type="button" data-filter={view.filter} aria-pressed={view.filter === "all"}>
+                {view.icon ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d={view.icon} /></svg>
+                ) : (
+                  <i class:list={["dot", view.filter === "cloud:none" && "off"]} />
+                )}
+                {view.label}
+                {view.count !== undefined && <b data-count={view.filter}>{view.count}</b>}
+              </button>
+            </>
+          ))}
         </div>
-        <div class="foot"><i></i><span id="foot-active">1 active</span></div>
+        <div class="foot"><i class="dot"></i><span id="foot-active">1 active</span></div>
       </aside>
 
       <section class="pane">
         <div class="bar">
-          <label class="search"><input id="demo-search" type="search" placeholder="Search sessions" aria-label="Search sessions" autocomplete="off" /></label>
-          <button type="button" class="add">+ Add</button>
+          <button class="toggle" type="button" aria-label="Toggle sidebar" aria-controls="demo-side" aria-expanded="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18" /></svg>
+          </button>
+          <div class="view-title"><strong>All sessions</strong><b>7</b></div>
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" /></svg>
+            <input id="demo-search" type="search" placeholder="Search sessions" aria-label="Search sessions" autocomplete="off" />
+          </label>
+          <label class="filters">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18M8 3v4m8 3v4m-6 3v4" /></svg>
+            Filters
+            <select aria-label="Filter sessions">
+              {views.map((view) => <option value={view.filter}>{view.label}</option>)}
+            </select>
+          </label>
+          <button type="button" class="add">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16" /></svg>
+            Add
+          </button>
         </div>
-        <div class="table" role="list">
-          <div class="row" aria-hidden="true">
-            <span></span><span></span><span></span><span>Session</span><span class="m">Profile</span><span class="m"
-              >Region</span
-            ><span>State</span><span></span>
+        <div class="table" role="list" aria-label="Sessions">
+          <div class="row headings" aria-hidden="true">
+            <span class="session-heading">Session</span>
+            <span class="m">Profile</span><span class="m">Region</span><span>State</span><span>Actions</span>
           </div>
           {
             sessions.map((r) => (
@@ -67,59 +89,71 @@ import "./dashboard-demo.css";
                 role="listitem"
               >
                 {r.group ? (
-                  <button class="chev" type="button" aria-label={`Collapse ${r.name}`} />
+                  <button class="chev" type="button" aria-label={`Toggle ${r.name} roles`} aria-expanded="true" />
                 ) : (
-                  <button class="play" type="button" aria-label={`Start ${r.name}`} />
-                )}
-                {r.group ? (
-                  <span />
-                ) : (
-                  <button type="button" class:list={["favbtn", r.fav && "on"]} aria-label={`Favorite ${r.name}`} aria-pressed={r.fav ? "true" : "false"} />
+                  <>
+                    <button class="play" type="button" aria-label={`${r.active ? "Stop" : "Start"} ${r.name}`} />
+                    <button type="button" class:list={["favbtn", r.fav && "on"]} aria-label={`Favorite ${r.name}`} aria-pressed={r.fav ? "true" : "false"} />
+                  </>
                 )}
                 {r.cloud ? (
                   <span class="glyph">
                     <img src={r.cloud === "aws" ? "/vendors/aws-dark.svg" : `/vendors/${r.cloud}.svg`} alt="" />
                   </span>
                 ) : (
-                  <span />
+                  <span class="branch" aria-hidden="true" />
                 )}
-                <span class="name">
-                  <span class="t">
+                {r.group ? (
+                  <span class="account">
                     {r.name}
-                    {r.badge && <span class="badge">{r.badge}</span>}
-                    {r.tag && (
-                      <button type="button" class="badge tag" data-tag={r.tag}>
-                        <i />
-                        {r.tag}
-                      </button>
-                    )}
+                    <span class="account-id">{r.sub}</span>
+                    <span class="roles" />
+                    <span class="running" />
                   </span>
-                  {r.sub && <span class="s">{r.sub}</span>}
-                </span>
-                <span class="m">{r.profile ?? (r.group ? "" : "—")}</span>
-                <span class="m">{r.region ?? (r.group ? "" : "—")}</span>
-                <span class="state">{r.group ? "" : "Inactive"}</span>
-                <span class="acts">
-                  {!r.group && (
-                    <>
-                      <button type="button" data-act="term" aria-label="Open a terminal">
+                ) : (
+                  <>
+                    <span class="name">
+                      <span class="t">
+                        <span>{r.name}</span>
+                        {r.badge && <span class="badge">{r.badge}</span>}
+                        {r.tag && (
+                          <button type="button" class="badge tag" data-tag={r.tag}>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6q0 6-8 9-8-3-8-9V6Z" /></svg>
+                            {r.tag}
+                          </button>
+                        )}
+                      </span>
+                      {r.sub && <span class="s">{r.sub}</span>}
+                    </span>
+                    <span class="m">{r.profile ? <code>{r.profile}</code> : "—"}</span>
+                    <span class="m">{r.region ?? "—"}</span>
+                    <span class="state">Inactive</span>
+                    <span class="acts">
+                      <button type="button" data-act="term" aria-label="Open a terminal" title="Open a terminal">
                         <svg viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8" /></svg>
                       </button>
-                      <button type="button" data-act="console" aria-label="Open the console">
+                      <button
+                        type="button"
+                        data-act="console"
+                        aria-label="Open the console"
+                        disabled={r.badge === "IAM user"}
+                        title={r.badge === "IAM user" ? "AWS opens the console for roles only" : "Open the console"}
+                      >
                         <svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" /></svg>
                       </button>
-                      <button type="button" data-act="copy" aria-label="Copy credentials">
+                      <button type="button" data-act="copy" aria-label="Copy credentials" title="Copy credentials">
                         <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" /></svg>
                       </button>
-                    </>
-                  )}
-                </span>
+                    </span>
+                  </>
+                )}
               </div>
             ))
           }
+          <div class="empty" hidden>No matching sessions. <button type="button">Clear filters</button></div>
         </div>
         <div class="toast" id="toast" aria-live="polite"></div>
-        <pre class="term" id="term" aria-live="off"><span class="x" id="term-close">×</span><span id="term-out"></span></pre>
+        <pre class="term" id="term" aria-live="off"><button type="button" class="x" id="term-close" aria-label="Close terminal">×</button><span id="term-out"></span></pre>
       </section>
 
       <div class="ghost" id="ghost" aria-hidden="true">

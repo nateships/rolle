@@ -22,68 +22,86 @@ export function initDashboardDemo() {
   // favourites, and an account row folds its roles away.
   const side = app.querySelector<HTMLElement>(".side")!;
   const search = app.querySelector<HTMLInputElement>("#demo-search")!;
+  const picker = app.querySelector<HTMLSelectElement>(".filters select")!;
+  const toggle = app.querySelector<HTMLButtonElement>(".toggle")!;
+  const roles = rows.filter((row) => !row.classList.contains("group"));
+  const groups = rows.filter((row) => row.classList.contains("group"));
   const favs = new Set(rows.filter((r) => r.querySelector(".favbtn.on")).map((r) => r.dataset.id!));
   const collapsed = new Set<string>();
-  let filter = "all";
   let query = "";
   const isActive = (id: string) => (secs.get(id) ?? 0) > 0;
-  const isRole = (r: HTMLElement) => !r.classList.contains("group");
   const nameOf = (id: string) => sessions.find((session) => session.id === id)?.name ?? "";
-  const matches = (row: HTMLElement) => {
-    const id = row.dataset.id!;
-    const session = sessions.find((session) => session.id === id);
-    const text = `${session?.name ?? ""} ${session?.sub ?? ""} ${session?.badge ?? ""}`.toLowerCase();
-    if (query && !text.includes(query)) return false;
-    if (filter === "active") return isActive(id);
-    if (filter === "favorites") return favs.has(id);
-    const [kind, value] = filter.split(":");
+  const inView = (row: HTMLElement, view: string) => {
+    if (view === "active") return isActive(row.dataset.id!);
+    if (view === "favorites") return favs.has(row.dataset.id!);
+    const [kind, value] = view.split(":");
     if (kind === "tag") return row.dataset.tag === value;
-    if (kind === "cloud") return row.dataset.cloud === value;
+    if (kind === "cloud") return row.dataset.cloud === value && !row.dataset.kind;
     if (kind === "kind") return row.dataset.kind === value;
     return true;
   };
+  const matches = (row: HTMLElement) => {
+    if (!inView(row, picker.value)) return false;
+    if (!query) return true;
+    const session = sessions.find((s) => s.id === row.dataset.id)!;
+    const parent = sessions.find((s) => s.id === row.dataset.in);
+    return [session.name, session.sub, session.badge, session.profile, session.region, session.tag, parent?.name, parent?.sub]
+      .some((text) => text?.toLowerCase().includes(query));
+  };
+
   const applyView = () => {
-    const shown = new Map(rows.filter(isRole).map((r) => [r.dataset.id!, matches(r)] as const));
-    const narrowed = query !== "" || filter !== "all";
-    for (const row of rows) {
-      const id = row.dataset.id!;
-      if (isRole(row)) {
-        const parent = row.dataset.in;
-        row.hidden = !shown.get(id) || (!!parent && collapsed.has(parent) && !narrowed);
-      } else {
-        row.hidden = !rows.some((r) => r.dataset.in === id && shown.get(r.dataset.id!));
-      }
+    const shown = roles.filter(matches);
+    for (const row of roles) {
+      const parent = row.dataset.in;
+      row.hidden = !shown.includes(row) || (!!parent && collapsed.has(parent));
     }
-    for (const li of side.querySelectorAll<HTMLElement>("[data-filter]")) li.classList.toggle("on", li.dataset.filter === filter);
-    const count = (pred: (r: HTMLElement) => boolean) => rows.filter((r) => isRole(r) && pred(r)).length;
-    const counts: Record<string, number> = {
-      all: count(() => true),
-      active: count((r) => isActive(r.dataset.id!)),
-      favorites: count((r) => favs.has(r.dataset.id!)),
-      "tag:Production": count((r) => r.dataset.tag === "Production"),
-      "tag:Sandbox": count((r) => r.dataset.tag === "Sandbox"),
-    };
-    for (const b of side.querySelectorAll<HTMLElement>("[data-count]")) b.textContent = String(counts[b.dataset.count!] ?? "");
+    for (const group of groups) {
+      const id = group.dataset.id!;
+      const children = shown.filter((row) => row.dataset.in === id);
+      const running = children.filter((row) => isActive(row.dataset.id!)).length;
+      group.hidden = children.length === 0;
+      group.querySelector(".chev")!.setAttribute("aria-expanded", String(!collapsed.has(id)));
+      group.querySelector(".roles")!.textContent = `${children.length} role${children.length === 1 ? "" : "s"}`;
+      group.querySelector(".running")!.textContent = running ? `${running} active` : "";
+      for (const child of children) child.classList.toggle("last", child === children.at(-1));
+    }
+    app.querySelector(".view-title strong")!.textContent = picker.selectedOptions[0].text;
+    app.querySelector(".view-title b")!.textContent = String(shown.length);
+    app.querySelector<HTMLElement>(".empty")!.hidden = shown.length > 0;
+    for (const button of side.querySelectorAll<HTMLElement>("[data-filter]")) {
+      const view = button.dataset.filter!;
+      button.setAttribute("aria-pressed", String(view === picker.value));
+      const count = button.querySelector("b");
+      if (count) count.textContent = String(roles.filter((row) => inView(row, view)).length);
+    }
+    stage.querySelector("#foot-active")!.textContent = `${roles.filter((row) => isActive(row.dataset.id!)).length} active`;
   };
   const setFilter = (next: string) => {
-    filter = next;
+    picker.value = next;
+    collapsed.clear();
     applyView();
   };
+  picker.addEventListener("change", () => setFilter(picker.value));
+  toggle.addEventListener("click", () => {
+    side.hidden = !side.hidden;
+    toggle.setAttribute("aria-expanded", String(!side.hidden));
+  });
   search.addEventListener("input", () => {
     query = search.value.trim().toLowerCase();
+    collapsed.clear();
     applyView();
   });
-  side.addEventListener("keydown", (e) => {
-    const li = (e.target as HTMLElement).closest<HTMLElement>("[data-filter]");
-    if (!li || (e.key !== "Enter" && e.key !== " ")) return;
-    e.preventDefault();
-    setFilter(li.dataset.filter!);
+  app.querySelector(".empty button")!.addEventListener("click", () => {
+    query = "";
+    search.value = "";
+    setFilter("all");
+    search.focus();
   });
 
   const paintState = (row: HTMLElement) => {
-    if (row.classList.contains("group")) return;
     const st = row.querySelector(".state")!;
     const s = secs.get(row.dataset.id!);
+    row.querySelector(".play")!.setAttribute("aria-label", `${s === undefined ? "Start" : "Stop"} ${nameOf(row.dataset.id!)}`);
     if (s === undefined) {
       row.classList.remove("active", "expired");
       st.textContent = "Inactive";
@@ -95,26 +113,25 @@ export function initDashboardDemo() {
       row.classList.remove("expired");
       st.innerHTML = `<b>Active</b><span class=clock>${fmt(s)}</span>`;
     }
-    const n = [...secs.values()].filter((v) => v > 0).length;
-    stage.querySelector("#side-active")!.textContent = String(n);
-    stage.querySelector("#foot-active")!.textContent = `${n} active`;
-    applyView();
   };
 
   const start = (id: string, s = 3599) => {
     secs.set(id, s);
     paintState(byId(id));
+    applyView();
   };
   const stop = (id: string) => {
     secs.delete(id);
     paintState(byId(id));
+    applyView();
   };
 
-  rows.forEach((row) => {
+  roles.forEach((row) => {
     const id = row.dataset.id!;
     if (row.dataset.secs) secs.set(id, Number(row.dataset.secs));
     paintState(row);
   });
+  applyView();
 
   // Time passes. A session that runs out renews a few seconds later.
   setInterval(() => {
@@ -123,6 +140,7 @@ export function initDashboardDemo() {
       const next = s - 1;
       secs.set(id, next <= -4 ? 3599 : next);
       paintState(byId(id));
+      if (next === 0 || next === -4) applyView();
     }
   }, 1000);
 
@@ -204,8 +222,8 @@ export function initDashboardDemo() {
   // Real clicks do real things.
   app.addEventListener("click", (e) => {
     const t = e.target as HTMLElement;
-    const li = t.closest<HTMLElement>("[data-filter]");
-    if (li) return setFilter(li.dataset.filter!);
+    const view = t.closest<HTMLElement>("[data-filter]");
+    if (view) return setFilter(view.dataset.filter!);
     if (t.closest(".add")) return say("<b>Add</b> an Identity Center portal, an Entra ID tenant, or your gcloud account.");
     const row = t.closest<HTMLElement>(".row[data-id]");
     if (!row) return;
@@ -214,7 +232,6 @@ export function initDashboardDemo() {
       secs.has(id) ? stop(id) : start(id);
     } else if (t.closest(".chev")) {
       collapsed.has(id) ? collapsed.delete(id) : collapsed.add(id);
-      row.classList.toggle("collapsed", collapsed.has(id));
       applyView();
     } else if (t.closest(".favbtn")) {
       const b = t.closest<HTMLElement>(".favbtn")!;
@@ -249,6 +266,7 @@ export function initDashboardDemo() {
     clearTimeout(toastTimer);
     ++run;
     ++typing;
+    if (terminalId && term.classList.contains("open")) renderTerm(termFor(terminalId));
     ghost.style.opacity = "0";
     ghost.classList.remove("click");
     toast.classList.remove("show");
@@ -258,6 +276,7 @@ export function initDashboardDemo() {
   // keyboard activation. The ghost never dispatches these input events.
   stage.addEventListener("pointerdown", takeOver, { capture: true });
   stage.addEventListener("keydown", takeOver, { capture: true });
+  stage.addEventListener("input", takeOver, { capture: true });
   stage.addEventListener("click", takeOver, { capture: true });
   const say = (html: string, warn = false) => {
     clearTimeout(toastTimer);
@@ -289,12 +308,7 @@ export function initDashboardDemo() {
   };
 
   const reset = () => {
-    for (const id of [...secs.keys()]) secs.delete(id);
-    filter = "all";
-    query = "";
-    search.value = "";
-    collapsed.clear();
-    rows.forEach((r) => r.classList.remove("collapsed"));
+    secs.clear();
     start("admin", 2814);
     term.classList.remove("open");
   };
