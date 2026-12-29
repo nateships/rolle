@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.1](https://github.com/nateships/rolle/compare/v0.22.0...v0.22.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **desktop:** right-align the macOS sidebar logo to clear window controls ([#624](https://github.com/nateships/rolle/issues/624)) ([d71f3c7](https://github.com/nateships/rolle/commit/d71f3c729b09e1e3c1380341c25df1217d689e32))
+
 ## [0.22.0](https://github.com/nateships/rolle/compare/v0.21.9...v0.22.0) (2026-12-29)
 
 
