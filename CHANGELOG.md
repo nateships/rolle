@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/nateships/rolle/compare/v0.21.9...v0.22.0) (2026-12-29)
+
+
+### Features
+
+* **desktop:** refresh the session dashboard and keep session names visible in narrow windows ([#620](https://github.com/nateships/rolle/issues/620)) ([dacbc2f](https://github.com/nateships/rolle/commit/dacbc2fc7a6bac9e959879031da414b3a4fd9978))
+
 ## [0.21.9](https://github.com/nateships/rolle/compare/v0.21.8...v0.21.9) (2026-12-29)
 
 
