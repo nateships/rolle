@@ -185,15 +185,19 @@ describe("SettingsDialog", () => {
       state: "available",
     });
     const install = vi.spyOn(api, "InstallUpdate").mockResolvedValue();
+    const openURL = vi.spyOn(api, "OpenURL").mockResolvedValue();
     const success = vi.spyOn(toast, "success");
     await open();
     await tab(user, "About");
 
     expect(await screen.findByText("rolle 0.0.1-dev")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "What's new" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /check for updates/i }));
 
     expect(await screen.findByText("Version 0.2.0 is ready to install.")).toBeInTheDocument();
     expect(success).toHaveBeenCalledWith("rolle 0.2.0 is available");
+    await user.click(screen.getByRole("button", { name: "What's new" }));
+    expect(openURL).toHaveBeenCalledExactlyOnceWith("https://rolle.nateships.dev/changelog");
     await user.click(screen.getByRole("button", { name: /install 0\.2\.0/i }));
     await waitFor(() => expect(install).toHaveBeenCalledTimes(1));
   });

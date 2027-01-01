@@ -4,8 +4,18 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { api, errorMessage } from "@/lib/api";
+import { CHANGELOG } from "@/lib/site";
 
 const LABEL = "Take ownership so future updates don't need an admin";
+
+/** Opens the changelog page. Render it next to an install button. */
+export function WhatsNewLink() {
+  return (
+    <Button variant="link" size="sm" onClick={() => void api.OpenURL(CHANGELOG)}>
+      What's new
+    </Button>
+  );
+}
 
 /**
  * Installs the update. When macOS is going to ask for an administrator and the
@@ -58,7 +68,8 @@ export function useInstallUpdate(version?: string) {
           </span>
           <Switch aria-label={LABEL} checked={take} onCheckedChange={setTake} />
         </label>
-        <div className="flex justify-end gap-2">
+        <div className="flex items-center justify-end gap-2">
+          <WhatsNewLink />
           <Button variant="outline" onClick={() => setAsking(false)}>
             Cancel
           </Button>
