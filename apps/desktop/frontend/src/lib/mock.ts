@@ -649,7 +649,13 @@ export const mockApi = {
     const avail = new URLSearchParams(location.search).get("update") === "1";
     return avail ? mockApi.CheckForUpdates() : null;
   },
-  InstallUpdate: async () => {
+  // ?ownership=on or ?ownership=off previews an update that needs the macOS
+  // administrator prompt, with the option on or off by default.
+  UpdateOwnership: async () => {
+    const mode = new URLSearchParams(location.search).get("ownership");
+    return { available: mode !== null, default: mode === "on" };
+  },
+  InstallUpdate: async (_takeOwnership: boolean) => {
     await wait(1200);
   },
   // ?managed=1 previews a Mac where a configuration profile turns updates off.

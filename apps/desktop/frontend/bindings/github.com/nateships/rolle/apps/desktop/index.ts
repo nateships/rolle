@@ -13,6 +13,7 @@ export type {
     DeviceLogin,
     GCPStatus,
     IAMUserInput,
+    OwnershipOffer,
     StartRequest,
     UpdateInfo
 } from "./models.js";

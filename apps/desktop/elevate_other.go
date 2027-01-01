@@ -9,7 +9,9 @@ import (
 	"os/exec"
 )
 
-func elevatedSwap(string, string) error { return errors.New("elevated install is not available here") }
+func elevatedSwap(string, string, string) error {
+	return errors.New("elevated install is not available here")
+}
 
 func contentsSwap(string, string) error { return errors.New("bundle install is not available here") }
 

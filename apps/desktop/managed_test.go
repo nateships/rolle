@@ -39,7 +39,7 @@ func TestInstallUpdateRefusesManaged(t *testing.T) {
 	withManaged(t, true)
 	r := testrolle(t)
 	r.app = &application.App{}
-	if err := r.InstallUpdate(); err == nil || !strings.Contains(err.Error(), "organization") {
+	if err := r.InstallUpdate(false); err == nil || !strings.Contains(err.Error(), "organization") {
 		t.Fatalf("err = %v", err)
 	}
 }

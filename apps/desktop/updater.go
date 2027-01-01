@@ -250,8 +250,9 @@ func (r *RolleService) CheckForUpdates() (UpdateInfo, error) {
 }
 
 // InstallUpdate downloads, verifies, and installs the latest release, then
-// prompts through the updater window to restart.
-func (r *RolleService) InstallUpdate() error {
+// prompts through the updater window to restart. takeOwnership makes the
+// current account the owner of the app, if UpdateOwnership offers that.
+func (r *RolleService) InstallUpdate(takeOwnership bool) error {
 	if state, err := updateBlock(); state != "" {
 		return err
 	}
@@ -271,7 +272,10 @@ func (r *RolleService) InstallUpdate() error {
 	case swapContents:
 		return r.installStaged(target, contentsSwap)
 	case swapElevated:
-		return r.installStaged(target, elevatedSwap)
+		owner := newOwner(ownershipOffer(runtime.GOOS, swap), takeOwnership)
+		return r.installStaged(target, func(staged, target string) error {
+			return elevatedSwap(staged, target, owner)
+		})
 	}
 	// The AppImage runtime mounts the image read-only, so the updater's
 	// helper cannot swap the executable it sees. The image file itself is
