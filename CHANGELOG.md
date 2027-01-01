@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.23.0](https://github.com/nateships/rolle/compare/v0.22.2...v0.23.0) (2027-01-01)
+
+
+### Features
+
+* **desktop:** link to the changelog next to the update install buttons ([#638](https://github.com/nateships/rolle/issues/638)) ([12d418f](https://github.com/nateships/rolle/commit/12d418fbbd73d87d47218c31b5da59ca983a98c7))
+* **desktop:** offer to take ownership of the app in a macOS update ([#636](https://github.com/nateships/rolle/issues/636)) ([0d24dea](https://github.com/nateships/rolle/commit/0d24dea0e15f95afe616cc5fd202b998dfea1af4))
+
 ## [0.22.2](https://github.com/nateships/rolle/compare/v0.22.1...v0.22.2) (2027-01-01)
 
 
