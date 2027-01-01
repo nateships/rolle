@@ -54,6 +54,7 @@ export type {
   CLIStatus,
   DeviceLogin,
   GCPStatus,
+  OwnershipOffer,
   UpdateInfo,
 } from "../../bindings/github.com/nateships/rolle/apps/desktop";
 export { Kind, Status, Cloud } from "../../bindings/github.com/nateships/rolle/internal/core";

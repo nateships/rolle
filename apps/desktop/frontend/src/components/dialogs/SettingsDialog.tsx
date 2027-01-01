@@ -23,6 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { RegionSelect } from "@/components/RegionSelect";
 import { CommandLineInstall } from "@/components/CommandLine";
+import { useInstallUpdate } from "@/components/InstallUpdate";
 import { api, errorMessage, type AppInfo, type Settings, type UpdateInfo } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
 import { applyTheme, type Theme } from "@/lib/theme";
@@ -86,7 +87,7 @@ export function SettingsDialog({ open, tab, onClose }: { open: boolean; tab?: st
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [checkFailed, setCheckFailed] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [installing, setInstalling] = useState(false);
+  const { installing, install, ownershipDialog } = useInstallUpdate(updateInfo?.version);
   // True when a configuration profile turns updates off.
   const [managed, setManaged] = useState(false);
   // The settings that a configuration profile locks, by JSON name.
@@ -114,18 +115,6 @@ export function SettingsDialog({ open, tab, onClose }: { open: boolean; tab?: st
       toast.error(errorMessage(e));
     } finally {
       setChecking(false);
-    }
-  };
-
-  const installUpdate = async () => {
-    setInstalling(true);
-    try {
-      await api.InstallUpdate();
-    } catch (e) {
-      const msg = errorMessage(e);
-      if (msg !== "cancelled") toast.error(msg);
-    } finally {
-      setInstalling(false);
     }
   };
 
@@ -469,7 +458,7 @@ export function SettingsDialog({ open, tab, onClose }: { open: boolean; tab?: st
                   </p>
                 </div>
                 {updateInfo?.available ? (
-                  <Button size="sm" className="gap-1.5" onClick={installUpdate} disabled={installing}>
+                  <Button size="sm" className="gap-1.5" onClick={install} disabled={installing}>
                     {installing ? <Loader2 className="size-3.5 animate-spin" /> : <Download className="size-3.5" />}{" "}
                     Install {updateInfo.version}
                   </Button>
@@ -590,6 +579,7 @@ export function SettingsDialog({ open, tab, onClose }: { open: boolean; tab?: st
             </TabsContent>
           </Tabs>
         )}
+        {ownershipDialog}
       </DialogContent>
     </Dialog>
   );

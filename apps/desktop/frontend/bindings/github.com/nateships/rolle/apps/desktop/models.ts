@@ -88,6 +88,24 @@ export interface IAMUserInput {
 }
 
 /**
+ * OwnershipOffer tells the frontend whether the next update can also make
+ * the current account the owner of the app.
+ */
+export interface OwnershipOffer {
+    /**
+     * Available is true when the update needs the macOS administrator prompt
+     * and root ownership of the app is not the choice of an organization.
+     */
+    "available": boolean;
+
+    /**
+     * Default is the initial state of the option: on for a Homebrew cask,
+     * because brew upgrade needs to replace the app without root.
+     */
+    "default": boolean;
+}
+
+/**
  * StartRequest is the payload of EventStartNeedsLogin.
  */
 export interface StartRequest {

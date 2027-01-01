@@ -16,8 +16,9 @@ func hiddenPowerShell(script string) *exec.Cmd {
 	return cmd
 }
 
-// elevatedSwap replaces the executable through the UAC prompt.
-func elevatedSwap(staged, target string) error {
+// elevatedSwap replaces the executable through the UAC prompt. The owner is
+// for macOS only.
+func elevatedSwap(staged, target, _ string) error {
 	out, err := hiddenPowerShell(windowsElevateScript(windowsSwapCommand(staged, target))).CombinedOutput()
 	if err == nil {
 		return nil

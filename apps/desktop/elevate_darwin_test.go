@@ -11,12 +11,19 @@ import (
 )
 
 func TestDarwinSwapAndRelaunchCommands(t *testing.T) {
-	swap := darwinSwapCommand("/tmp/wails-update-1/rolle.app", "/Applications/rolle.app")
+	swap := darwinSwapCommand("/tmp/wails-update-1/rolle.app", "/Applications/rolle.app", "")
 	want := `d=$(mktemp -d '/Applications/.rolle-update.XXXXXX') || exit 1; ditto '/tmp/wails-update-1/rolle.app' "$d/new.app" && chown -R root:wheel "$d/new.app" && chmod -R go-w "$d/new.app" && codesign --verify --deep --strict -R '=anchor apple generic and identifier "com.getrolle.app" and certificate leaf[subject.OU] = "AMR56F4NQB"' "$d/new.app" && mv '/Applications/rolle.app' "$d/old.app" && mv "$d/new.app" '/Applications/rolle.app' || { mv "$d/old.app" '/Applications/rolle.app' 2>/dev/null; rm -rf "$d"; exit 1; }; rm -rf "$d"`
 	if swap != want {
 		t.Fatalf("swap = %s\nwant   %s", swap, want)
 	}
-	if out, err := exec.Command("/bin/sh", "-n", "-c", darwinSwapCommand("/tmp/it's here/rolle.app", "/Applications/my apps/rolle.app")).CombinedOutput(); err != nil {
+	// A new owner gets the copy after the signature check and before the
+	// move out of the root-only folder.
+	owned := darwinSwapCommand("/tmp/wails-update-1/rolle.app", "/Applications/rolle.app", "501:20")
+	wantOwned := strings.Replace(want, `&& mv '/Applications/rolle.app'`, `&& chown -R '501:20' "$d/new.app" && mv '/Applications/rolle.app'`, 1)
+	if owned != wantOwned {
+		t.Fatalf("swap with owner = %s\nwant              %s", owned, wantOwned)
+	}
+	if out, err := exec.Command("/bin/sh", "-n", "-c", darwinSwapCommand("/tmp/it's here/rolle.app", "/Applications/my apps/rolle.app", "501:20")).CombinedOutput(); err != nil {
 		t.Fatalf("sh -n: %v\n%s", err, out)
 	}
 	if got := darwinRelaunchCommand(42, "/Applications/rolle.app"); got != "while kill -0 42 2>/dev/null; do sleep 0.2; done; open '/Applications/rolle.app'" {
@@ -26,16 +33,26 @@ func TestDarwinSwapAndRelaunchCommands(t *testing.T) {
 
 // TestDarwinSwapCommandRuns runs the swap line without root. Stubs replace
 // chown, which needs root, and codesign, which needs a signed bundle. The
-// codesign stub fails when the CODESIGN_FAIL variable is set.
+// codesign stub fails when the CODESIGN_FAIL variable is set. Both stubs
+// write a line to the CALLS file.
 func TestDarwinSwapCommandRuns(t *testing.T) {
 	stubs := t.TempDir()
 	for name, body := range map[string]string{
-		"chown":    "#!/bin/sh\nexit 0\n",
-		"codesign": "#!/bin/sh\n[ -z \"$CODESIGN_FAIL\" ]\n",
+		"chown":    "#!/bin/sh\necho \"chown $2\" >>\"$CALLS\"\n",
+		"codesign": "#!/bin/sh\necho codesign >>\"$CALLS\"\n[ -z \"$CODESIGN_FAIL\" ]\n",
 	} {
 		if err := os.WriteFile(filepath.Join(stubs, name), []byte(body), 0o755); err != nil {
 			t.Fatal(err)
 		}
+	}
+	log := filepath.Join(t.TempDir(), "calls")
+	calls := func() string {
+		b, err := os.ReadFile(log)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = os.Remove(log)
+		return strings.Join(strings.Split(strings.TrimSpace(string(b)), "\n"), ", ")
 	}
 	bundle := func(dir, version string) string {
 		app := filepath.Join(dir, "rolle.app")
@@ -54,8 +71,8 @@ func TestDarwinSwapCommandRuns(t *testing.T) {
 		return app
 	}
 	run := func(staged, target string, fail bool) error {
-		cmd := exec.Command("/bin/sh", "-c", darwinSwapCommand(staged, target))
-		cmd.Env = append(os.Environ(), "PATH="+stubs+":/usr/bin:/bin")
+		cmd := exec.Command("/bin/sh", "-c", darwinSwapCommand(staged, target, "501:20"))
+		cmd.Env = append(os.Environ(), "CALLS="+log, "PATH="+stubs+":/usr/bin:/bin")
 		if fail {
 			cmd.Env = append(cmd.Env, "CODESIGN_FAIL=1")
 		}
@@ -88,12 +105,18 @@ func TestDarwinSwapCommandRuns(t *testing.T) {
 		t.Fatalf("failed check replaced the bundle: %s", got)
 	}
 	leftovers(apps)
+	if got := calls(); got != "chown root:wheel, codesign" {
+		t.Fatalf("calls of a failed check = %s", got)
+	}
 
 	if err := run(staged, target, false); err != nil {
 		t.Fatal(err)
 	}
 	if got := installed(target); got != "new" {
 		t.Fatalf("installed = %s", got)
+	}
+	if got := calls(); got != "chown root:wheel, codesign, chown 501:20" {
+		t.Fatalf("calls = %s", got)
 	}
 	info, err := os.Stat(filepath.Join(target, "Contents", "version"))
 	if err != nil {

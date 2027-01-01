@@ -48,6 +48,7 @@ import { CloudMark, GopherLockup, GopherMark } from "@/components/Brand";
 import { HelpMenu } from "@/components/dashboard/HelpMenu";
 import { SessionTable, useColumnWidths } from "./SessionTable";
 import { DevTools } from "@/components/DevTools";
+import { useInstallUpdate } from "@/components/InstallUpdate";
 import { SettingsDialog } from "@/components/dialogs/SettingsDialog";
 import { RenameDialog } from "@/components/dialogs/RenameDialog";
 import { ImportDialog } from "@/components/dialogs/ImportDialog";
@@ -264,7 +265,7 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
   // mount asks for a result the event may have delivered before this listened.
   // ?update=1 previews it in the browser.
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
-  const [installing, setInstalling] = useState(false);
+  const { installing, install, ownershipDialog } = useInstallUpdate(update?.version);
   useEffect(() => {
     void api.PendingUpdate().then((u) => u?.available && setUpdate(u));
     if (inWails) return Events.On(UPDATE_AVAILABLE, (e) => setUpdate(e.data));
@@ -810,18 +811,7 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
                   className="h-6 gap-1 px-2 text-xs text-ring hover:text-ring"
                   aria-label={`Update to ${update.version}`}
                   disabled={installing}
-                  onClick={() => {
-                    // On a standard macOS account the download runs here, and an
-                    // administrator prompt can follow; the button waits meanwhile.
-                    setInstalling(true);
-                    api
-                      .InstallUpdate()
-                      .catch((e) => {
-                        const msg = errorMessage(e);
-                        if (msg !== "cancelled") toast.error(msg);
-                      })
-                      .finally(() => setInstalling(false));
-                  }}
+                  onClick={install}
                 >
                   {installing ? <Loader2 className="size-3.5 animate-spin" /> : <ArrowUpCircle className="size-3.5" />}{" "}
                   Update
@@ -1163,6 +1153,7 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
             .catch((e) => toast.error(errorMessage(e)));
         }}
       />
+      {ownershipDialog}
       <SettingsDialog
         open={dialog?.kind === "settings"}
         tab={dialog?.kind === "settings" ? dialog.tab : undefined}

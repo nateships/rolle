@@ -229,10 +229,11 @@ export function InstallCLI(): $CancellablePromise<$models.CLIStatus> {
 
 /**
  * InstallUpdate downloads, verifies, and installs the latest release, then
- * prompts through the updater window to restart.
+ * prompts through the updater window to restart. takeOwnership makes the
+ * current account the owner of the app, if UpdateOwnership offers that.
  */
-export function InstallUpdate(): $CancellablePromise<void> {
-    return $Call.ByID(4116835583);
+export function InstallUpdate(takeOwnership: boolean): $CancellablePromise<void> {
+    return $Call.ByID(4116835583, takeOwnership);
 }
 
 /**
@@ -523,6 +524,14 @@ export function UnhideAll(): $CancellablePromise<void> {
  */
 export function UninstallCLI(): $CancellablePromise<void> {
     return $Call.ByID(1017279095);
+}
+
+/**
+ * UpdateOwnership returns the ownership offer for the next update. The
+ * frontend asks before InstallUpdate and shows the option when it applies.
+ */
+export function UpdateOwnership(): $CancellablePromise<$models.OwnershipOffer> {
+    return $Call.ByID(1604202523);
 }
 
 /**

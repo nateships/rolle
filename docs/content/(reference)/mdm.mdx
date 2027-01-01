@@ -27,7 +27,7 @@ You can also use **Application & Custom Settings → Upload** with one of the pr
 
 ## Turn off self-updates
 
-rolle updates itself unless you turn that off. When root owns `rolle.app`, as after `rolle.pkg`, an update asks for an administrator to approve it. Turn self-updates off when you deliver every version yourself, through your MDM or a patch tool, or when your users cannot approve that prompt.
+rolle updates itself unless you turn that off. When root owns `rolle.app`, as after `rolle.pkg`, an update asks for an administrator to approve it. Root stays the owner: on a Mac with a `rolle.pkg` receipt or a rolle configuration profile, the app does not offer to make the user its owner. Turn self-updates off when you deliver every version yourself, through your MDM or a patch tool, or when your users cannot approve that prompt.
 
 Set `DisableUpdates` to `true`. The app then does not check for updates and hides the Update button. In **Settings**, the **Automatic updates** switch is locked and says that your organization manages updates. rolle reads the key only from a configuration profile, so `defaults write` has no effect.
 

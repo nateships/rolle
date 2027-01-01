@@ -406,7 +406,19 @@ describe("Dashboard", () => {
     const install = vi.spyOn(api, "InstallUpdate").mockResolvedValue();
     renderDashboard();
     await user.click(await screen.findByRole("button", { name: /update to 0\.2\.0/i }, { timeout: 3000 }));
-    expect(install).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(install).toHaveBeenCalledExactlyOnceWith(false));
+  });
+
+  it("offers ownership before an update that needs an administrator", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState({}, "", "/?view=dashboard&update=1&ownership=on");
+    const install = vi.spyOn(api, "InstallUpdate").mockResolvedValue();
+    renderDashboard();
+    await user.click(await screen.findByRole("button", { name: /update to 0\.2\.0/i }, { timeout: 3000 }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Install rolle 0.2.0?" }));
+    expect(install).not.toHaveBeenCalled();
+    await user.click(dialog.getByRole("button", { name: "Install" }));
+    await waitFor(() => expect(install).toHaveBeenCalledExactlyOnceWith(true));
   });
 
   it("opens settings and the shortcut sheet from the footer buttons", async () => {

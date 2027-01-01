@@ -11,9 +11,14 @@ import (
 	"github.com/nateships/rolle/internal/debug"
 )
 
-// elevatedSwap replaces the bundle through the administrator prompt.
-func elevatedSwap(staged, target string) error {
-	return adminShell("rolle needs to replace the app to install the update.", darwinSwapCommand(staged, target))
+// elevatedSwap replaces the bundle through the administrator prompt. owner
+// is the chown owner of the new bundle; empty keeps root.
+func elevatedSwap(staged, target, owner string) error {
+	prompt := "rolle needs to replace the app to install the update."
+	if owner != "" {
+		prompt = "rolle needs to replace the app to install the update and make your account its owner."
+	}
+	return adminShell(prompt, darwinSwapCommand(staged, target, owner))
 }
 
 // contentsSwap replaces the Contents folder of the bundle at target with
@@ -33,8 +38,9 @@ func elevatedSwap(staged, target string) error {
 // the volume of staged, so a first move that works shows that the second
 // move stays on one volume. If the first move fails, for example across
 // volumes, nothing changed, and the swap falls back to elevatedSwap, which
-// runs as root through the administrator prompt. If the second move fails,
-// the old Contents folder moves back.
+// runs as root through the administrator prompt. The frontend did not expect
+// that prompt and showed no ownership option, so the default of the offer
+// applies. If the second move fails, the old Contents folder moves back.
 func contentsSwap(staged, target string) error {
 	if out, err := verifyBundle(staged); err != nil {
 		return installError(out, err, false)
@@ -48,7 +54,8 @@ func contentsSwap(staged, target string) error {
 	if err := os.Rename(current, old); err != nil {
 		debug.Logf("updater", "move Contents aside: %v; using the administrator prompt", err)
 		_ = os.RemoveAll(aside)
-		return elevatedSwap(staged, target)
+		offer := ownershipOffer("darwin", swapElevated)
+		return elevatedSwap(staged, target, newOwner(offer, offer.Default))
 	}
 	if err := os.Rename(filepath.Join(staged, "Contents"), current); err != nil {
 		if back := os.Rename(old, current); back != nil {
@@ -96,11 +103,21 @@ const darwinRequirement = `anchor apple generic and identifier "com.getrolle.app
 // staged bundle after the check has no effect. A failed step changes
 // nothing. Then the line moves the old bundle aside and the copy into its
 // slot. If a move fails, the line moves the old bundle back and exits 1.
-func darwinSwapCommand(staged, target string) string {
+//
+// A non-empty owner gets the copy after the signature check. That chown runs
+// while the copy is still in the root-only folder, not after the move: an
+// administrator account can write /Applications, so it could swap in other
+// files at the target path, and a recursive chown as root would hand those
+// over too.
+func darwinSwapCommand(staged, target, owner string) string {
+	give := ""
+	if owner != "" {
+		give = fmt.Sprintf(`chown -R %s "$d/new.app" && `, shellQuote(owner))
+	}
 	t, s := shellQuote(target), shellQuote(staged)
 	tmpl := shellQuote(filepath.Join(filepath.Dir(target), ".rolle-update.XXXXXX"))
 	req := shellQuote("=" + darwinRequirement)
-	return fmt.Sprintf(`d=$(mktemp -d %[3]s) || exit 1; ditto %[2]s "$d/new.app" && chown -R root:wheel "$d/new.app" && chmod -R go-w "$d/new.app" && codesign --verify --deep --strict -R %[4]s "$d/new.app" && mv %[1]s "$d/old.app" && mv "$d/new.app" %[1]s || { mv "$d/old.app" %[1]s 2>/dev/null; rm -rf "$d"; exit 1; }; rm -rf "$d"`, t, s, tmpl, req)
+	return fmt.Sprintf(`d=$(mktemp -d %[3]s) || exit 1; ditto %[2]s "$d/new.app" && chown -R root:wheel "$d/new.app" && chmod -R go-w "$d/new.app" && codesign --verify --deep --strict -R %[4]s "$d/new.app" && %[5]smv %[1]s "$d/old.app" && mv "$d/new.app" %[1]s || { mv "$d/old.app" %[1]s 2>/dev/null; rm -rf "$d"; exit 1; }; rm -rf "$d"`, t, s, tmpl, req, give)
 }
 
 // relaunchAfterExit opens the bundle once this process is gone. The child

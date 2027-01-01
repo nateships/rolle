@@ -74,7 +74,7 @@ func TestUpdaterCallsWithoutAppAreNoops(t *testing.T) {
 	if info.Enabled || info.Available || info.State != "disabled" || info.CurrentVersion != version.Version {
 		t.Fatalf("info = %+v", info)
 	}
-	if err := r.InstallUpdate(); err != nil {
+	if err := r.InstallUpdate(false); err != nil {
 		t.Fatal(err)
 	}
 }
