@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.22.2](https://github.com/nateships/rolle/compare/v0.22.1...v0.22.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** update aws-sdk-go-v2 monorepo ([#633](https://github.com/nateships/rolle/issues/633)) ([ec3450e](https://github.com/nateships/rolle/commit/ec3450e2477fc1cfe54f6f43d2149d6b2b724e61))
+* **deps:** update module github.com/azuread/microsoft-authentication-library-for-go to v1.11.0 ([#630](https://github.com/nateships/rolle/issues/630)) ([47d47a9](https://github.com/nateships/rolle/commit/47d47a959be151cae0bcea66312acc94b39da44b))
+
 ## [0.22.1](https://github.com/nateships/rolle/compare/v0.22.0...v0.22.1) (2026-12-29)
 
 
