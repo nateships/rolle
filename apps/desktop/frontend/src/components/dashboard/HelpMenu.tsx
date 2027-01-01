@@ -10,8 +10,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { api, errorMessage } from "@/lib/api";
+import { CHANGELOG, SITE } from "@/lib/site";
 
-const SITE = "https://rolle.nateships.dev";
 const DOCS = `${SITE}/docs`;
 
 /** The help button at the bottom of the sidebar: docs, changelog, bug form, support bundle, about. */
@@ -39,7 +39,7 @@ export function HelpMenu({ onAbout }: { onAbout: () => void }) {
         <DropdownMenuItem onClick={() => void api.OpenURL(DOCS)}>
           <BookOpen /> Documentation
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => void api.OpenURL(`${SITE}/changelog`)}>
+        <DropdownMenuItem onClick={() => void api.OpenURL(CHANGELOG)}>
           <History /> Changelog
         </DropdownMenuItem>
         <DropdownMenuSeparator />

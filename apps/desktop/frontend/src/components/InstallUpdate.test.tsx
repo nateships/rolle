@@ -61,6 +61,15 @@ describe("useInstallUpdate", () => {
     await waitFor(() => expect(install).toHaveBeenCalledExactlyOnceWith(true));
   });
 
+  it("opens the changelog from the dialog and keeps the dialog open", async () => {
+    const openURL = vi.spyOn(api, "OpenURL").mockResolvedValue();
+    const user = await start({ available: true, default: true });
+    await user.click(await screen.findByRole("button", { name: "What's new" }));
+    expect(openURL).toHaveBeenCalledExactlyOnceWith("https://rolle.nateships.dev/changelog");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(install).not.toHaveBeenCalled();
+  });
+
   it("installs nothing when the user cancels", async () => {
     const user = await start({ available: true, default: true });
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
