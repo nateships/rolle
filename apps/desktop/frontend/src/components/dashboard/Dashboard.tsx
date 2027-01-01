@@ -406,43 +406,41 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
 
   const sessions = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (
-      workspace.sessions
-        // Hidden sessions show under their own filter, while they run, or when a
-        // search names them.
-        .filter((s) => (filter === "hidden" ? s.hidden : !s.hidden || s.status === Status.StatusActive || q !== ""))
-        .filter((s) =>
-          filter === null || filter === "hidden"
-            ? true
-            : filter === "iam-users"
-              ? s.kind === Kind.KindAWSIAMUser || s.kind === Kind.KindAWSLogin
-              : filter === "assumed-roles"
-                ? s.kind === Kind.KindAWSAssumeRole
-                : filter === "favorites"
-                  ? s.favorite
-                  : filter === "active"
-                    ? s.status === Status.StatusActive
-                    : tagFilter !== null
-                      ? (s.tags ?? []).includes(tagFilter)
-                      : s.integrationId === filter,
-        )
-        .filter(
-          (s) =>
-            !q ||
-            [
-              s.name,
-              s.aws?.accountId,
-              s.aws?.accountName,
-              s.aws?.roleName,
-              s.aws?.profile,
-              s.azure?.subscriptionId,
-              s.gcp?.projectId,
-              s.region,
-              ...(s.tags ?? []),
-            ].some((v) => (v ?? "").toLowerCase().includes(q)),
-        )
-        .filter((s) => matchesRefine(s, refine))
-    );
+    // Hidden sessions show under their own filter, while they run, or when a
+    // search names them.
+    return workspace.sessions
+      .filter((s) => (filter === "hidden" ? s.hidden : !s.hidden || s.status === Status.StatusActive || q !== ""))
+      .filter((s) =>
+        filter === null || filter === "hidden"
+          ? true
+          : filter === "iam-users"
+            ? s.kind === Kind.KindAWSIAMUser || s.kind === Kind.KindAWSLogin
+            : filter === "assumed-roles"
+              ? s.kind === Kind.KindAWSAssumeRole
+              : filter === "favorites"
+                ? s.favorite
+                : filter === "active"
+                  ? s.status === Status.StatusActive
+                  : tagFilter !== null
+                    ? (s.tags ?? []).includes(tagFilter)
+                    : s.integrationId === filter,
+      )
+      .filter(
+        (s) =>
+          !q ||
+          [
+            s.name,
+            s.aws?.accountId,
+            s.aws?.accountName,
+            s.aws?.roleName,
+            s.aws?.profile,
+            s.azure?.subscriptionId,
+            s.gcp?.projectId,
+            s.region,
+            ...(s.tags ?? []),
+          ].some((v) => (v ?? "").toLowerCase().includes(q)),
+      )
+      .filter((s) => matchesRefine(s, refine));
   }, [workspace.sessions, query, filter, tagFilter, refine]);
   // The chips offer values from the sessions the sidebar pick lets through, so
   // no chip names a value that cannot match.
