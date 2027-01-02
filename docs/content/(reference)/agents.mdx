@@ -49,20 +49,32 @@ Integrations report `signedIn`, and for AWS the token `expires`. No shape carrie
 
 ## Agent skill
 
-The repository has an [agent skill](https://github.com/nateships/rolle/blob/main/skills/rolle/SKILL.md) that teaches an agent to pick a session, start it, keep it alive, and ask you when a sign-in is needed. Agents that support [Agent Skills](https://agentskills.io) load it when a task needs cloud access. Install it for your user:
+The [agent skill](https://github.com/nateships/rolle/blob/main/skills/rolle/SKILL.md) tells an agent when to use rolle and to run `rolle skill` first. That command prints how to pick a session, start it, keep it alive, and ask you when a sign-in is needed. The instructions are part of the command, so they always match your version of rolle. Agents that support [Agent Skills](https://agentskills.io) load the skill when a task needs cloud access.
+
+In the desktop app, choose **Settings → General → Set up agents**. Then choose **Install** next to each agent you use. From a terminal:
+
+```sh
+rolle skill install          # the agents on this computer
+rolle skill install agents   # or the folders you name: claude, agents
+rolle skill remove
+```
+
+| Folder | Agents | File |
+| --- | --- | --- |
+| `claude` | Claude Code | `~/.claude/skills/rolle/SKILL.md` |
+| `agents` | Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode | `~/.agents/skills/rolle/SKILL.md` |
+
+If you move Claude Code's folder with `CLAUDE_CONFIG_DIR`, use the command. The app does not see variables that your shell sets. For a second account, set the variable for one run: `CLAUDE_CONFIG_DIR=~/.claude-work rolle skill install claude`.
+
+rolle does not change a skill that you installed another way. If you uninstall rolle, remove the skill first.
+
+For other agents, use `skills`:
 
 ```sh
 npx skills add nateships/rolle --global
 ```
 
 The command asks which agents to install for. `skills` is a [third-party tool from Vercel](https://github.com/vercel-labs/skills), not part of rolle. It sends its own anonymous usage telemetry to its makers, not to rolle. Set `DISABLE_TELEMETRY=1` to turn that off. rolle and the skill file have no telemetry.
-
-To install without that tool, copy the file. For Claude Code:
-
-```sh
-mkdir -p ~/.claude/skills/rolle
-curl -fsSL https://raw.githubusercontent.com/nateships/rolle/main/skills/rolle/SKILL.md -o ~/.claude/skills/rolle/SKILL.md
-```
 
 ## Agent instructions
 
