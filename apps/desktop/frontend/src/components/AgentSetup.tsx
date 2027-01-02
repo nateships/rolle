@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bot, Loader2 } from "lucide-react";
+import { Bot, Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { CommandLineInstall, InstalledMark, SetupRow } from "@/components/CommandLine";
 import { Button } from "@/components/ui/button";
@@ -82,18 +82,17 @@ function AgentFolders() {
             label={names}
             hint={
               <>
-                <p className="font-mono text-[11px] break-all">{f.path}</p>
+                <p className="font-mono text-[11px] leading-4 break-all">{f.path}</p>
                 {!found.length && <p>Not found on this computer.</p>}
                 {f.state === "other" && <p>Installed another way. rolle does not change it.</p>}
               </>
             }
           >
-            {f.state && <InstalledMark />}
             {f.state === "installed" && (
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-7"
+                className="text-muted-foreground"
                 aria-label={`Remove from ${names}`}
                 disabled={!!busy}
                 onClick={() => void run(f.id, () => api.RemoveAgentSkill(f.id), "Agent skill removed")}
@@ -101,21 +100,21 @@ function AgentFolders() {
                 {spinner} Remove
               </Button>
             )}
+            {f.state && <InstalledMark />}
             {!f.state && (
               <Button
                 size="sm"
-                variant="secondary"
                 aria-label={`Install for ${names}`}
                 disabled={!!busy}
                 onClick={() => void run(f.id, () => api.InstallAgentSkills([f.id]), "Agent skill installed")}
               >
-                {spinner} Install
+                {spinner || <Download className="size-3.5" />} Install
               </Button>
             )}
           </SetupRow>
         );
       })}
-      <p className="bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+      <p className="bg-muted/40 px-3 py-2 text-[11px] leading-4 text-muted-foreground">
         With <code className={CODE}>CLAUDE_CONFIG_DIR</code>, run <code className={CODE}>rolle skill install</code> in a
         terminal.
       </p>

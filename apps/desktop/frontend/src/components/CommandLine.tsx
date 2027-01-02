@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Check, Loader2, TerminalSquare } from "lucide-react";
+import { Check, Download, Loader2, TerminalSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api, errorMessage, type CLIStatus } from "@/lib/api";
@@ -98,14 +98,9 @@ export function CommandLineInstall({
         {ready ? (
           <InstalledMark />
         ) : (
-          <Button
-            size="sm"
-            variant="secondary"
-            aria-label={actionLabel}
-            onClick={install}
-            disabled={busy || status.reason === "move"}
-          >
-            {busy && <Loader2 className="size-3.5 animate-spin" />} {outdated ? "Update" : "Install"}
+          <Button size="sm" aria-label={actionLabel} onClick={install} disabled={busy || status.reason === "move"}>
+            {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Download className="size-3.5" />}{" "}
+            {outdated ? "Update" : "Install"}
           </Button>
         )}
       </SetupRow>
