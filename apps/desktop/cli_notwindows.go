@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -52,37 +53,37 @@ func userLookPath(file string) (string, error) {
 }
 
 // userGetenv reads a variable the way the user's terminal does. An app opened
-// from Finder or a launcher does not get what the shell profile exports, so
-// the login shell answers for a variable that this process does not have.
+// from Finder or a launcher does not get what the shell's startup files
+// export, so those answer for a variable that this process does not have.
 func userGetenv(key string) string {
 	if v := os.Getenv(key); v != "" {
 		return v
 	}
-	return loginShellEnv()[key]
+	return shellEnv()[key]
 }
 
-// loginShellEnv asks once, so every read in one run of the app agrees.
-var loginShellEnv = sync.OnceValue(readLoginShellEnv)
+// shellEnv looks once, so every read in one run of the app agrees.
+var shellEnv = sync.OnceValue(readShellEnv)
 
-// readLoginShellEnv returns what the login shell exports. It is not an
-// interactive shell, for the reason in userLookPath, so it misses a variable
-// that only .zshrc or .bashrc sets.
-func readLoginShellEnv() map[string]string {
+// readShellEnv returns what the login shell exports, then what the startup
+// file of an interactive shell adds, which a terminal reads last.
+func readShellEnv() map[string]string {
 	shell := os.Getenv("SHELL")
 	if shell == "" {
 		shell = "/bin/sh"
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, shell, "-lc", "env").Output()
-	if err != nil {
-		return nil
-	}
 	vars := map[string]string{}
+	// Without an answer, the startup file can still have the variable.
+	out, _ := exec.CommandContext(ctx, shell, "-lc", "env").Output()
 	for _, line := range strings.Split(string(out), "\n") {
 		if k, v, ok := strings.Cut(line, "="); ok {
 			vars[k] = v
 		}
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		maps.Copy(vars, interactiveExports(shell, home, vars))
 	}
 	return vars
 }

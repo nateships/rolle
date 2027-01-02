@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestReadLoginShellEnv(t *testing.T) {
+func TestReadShellEnv(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("SHELL", "/bin/sh")
@@ -17,11 +17,11 @@ func TestReadLoginShellEnv(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(home, ".profile"), []byte(profile), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := readLoginShellEnv()["CLAUDE_CONFIG_DIR"], filepath.Join(home, "claude=work"); got != want {
+	if got, want := readShellEnv()["CLAUDE_CONFIG_DIR"], filepath.Join(home, "claude=work"); got != want {
 		t.Errorf("CLAUDE_CONFIG_DIR = %q, want %q", got, want)
 	}
 	t.Setenv("SHELL", filepath.Join(home, "missing"))
-	if got := readLoginShellEnv(); len(got) != 0 {
+	if got := readShellEnv(); len(got) != 0 {
 		t.Errorf("without a shell = %v", got)
 	}
 	// This process's own value wins over the shell's.
