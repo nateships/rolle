@@ -351,3 +351,26 @@ jobs:
           # sha256; a missing cask fails the job.
           brew bump-cask-pr nateships/tap/rolle --version "$VERSION" --write-only --commit --no-audit --no-browse
           git -C "$tap" push "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/nateships/homebrew-tap.git" HEAD:main
+
+  # The changelog page lists the GitHub releases that are public when the docs
+  # site builds. Vercel builds on the push to main, before this workflow
+  # publishes the release, so build the site again once the release is public.
+  # The page leaves out pre-releases. A missing hook skips this job instead of
+  # failing.
+  docs:
+    needs: publish
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Rebuild the docs site
+        env:
+          # A Vercel deploy hook for the main branch.
+          DOCS_DEPLOY_HOOK: ${{ secrets.DOCS_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$DOCS_DEPLOY_HOOK" ]; then
+            echo "::warning::DOCS_DEPLOY_HOOK is not set; the changelog page shows this release after the next push to main."
+            exit 0
+          fi
+          curl -fsS --retry 3 --max-time 30 -o /dev/null -X POST "$DOCS_DEPLOY_HOOK"
