@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -48,4 +49,40 @@ func userLookPath(file string) (string, error) {
 		return "", err
 	}
 	return p, nil
+}
+
+// userGetenv reads a variable the way the user's terminal does. An app opened
+// from Finder or a launcher does not get what the shell profile exports, so
+// the login shell answers for a variable that this process does not have.
+func userGetenv(key string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return loginShellEnv()[key]
+}
+
+// loginShellEnv asks once, so every read in one run of the app agrees.
+var loginShellEnv = sync.OnceValue(readLoginShellEnv)
+
+// readLoginShellEnv returns what the login shell exports. It is not an
+// interactive shell, for the reason in userLookPath, so it misses a variable
+// that only .zshrc or .bashrc sets.
+func readLoginShellEnv() map[string]string {
+	shell := os.Getenv("SHELL")
+	if shell == "" {
+		shell = "/bin/sh"
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, shell, "-lc", "env").Output()
+	if err != nil {
+		return nil
+	}
+	vars := map[string]string{}
+	for _, line := range strings.Split(string(out), "\n") {
+		if k, v, ok := strings.Cut(line, "="); ok {
+			vars[k] = v
+		}
+	}
+	return vars
 }

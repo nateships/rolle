@@ -58,6 +58,8 @@ In the desktop app, choose **Settings → General → Set up agents**. It checks
 | Claude Code | `~/.claude/skills/rolle/SKILL.md` |
 | Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode | `~/.agents/skills/rolle/SKILL.md` |
 
+rolle follows `CLAUDE_CONFIG_DIR`, and uses `CODEX_HOME` and `XDG_CONFIG_HOME` to find Codex and OpenCode. On macOS and Linux, set them in a file that your login shell reads, such as `~/.zprofile`: an app opened from Finder or a launcher does not see `~/.zshrc`. The dialog shows the path before it writes.
+
 The file comes with the app and needs no download. rolle updates it with each new version, and **Remove** deletes it. A `.rolle` file next to it marks the copy as rolle's. rolle does not update or remove a copy that you edited or installed another way. If you uninstall rolle, remove the skill first.
 
 For other agents, use `skills`:

@@ -68,7 +68,7 @@ type agentFolder struct {
 // of them, and one in each agent's own folder would load twice.
 func (e agentEnv) folders() []agentFolder {
 	dir := func(envVar, fallback string) string {
-		if d := e.getenv(envVar); d != "" {
+		if d := e.getenv(envVar); filepath.IsAbs(d) {
 			return d
 		}
 		return filepath.Join(e.home, fallback)
@@ -242,7 +242,7 @@ func (e agentEnv) refresh() {
 
 func liveAgentEnv() (agentEnv, error) {
 	home, err := os.UserHomeDir()
-	return agentEnv{home: home, getenv: os.Getenv, skill: skills.Rolle}, err
+	return agentEnv{home: home, getenv: userGetenv, skill: skills.Rolle}, err
 }
 
 // agentEnv is the real machine, or the demo directory with demo data.

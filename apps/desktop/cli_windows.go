@@ -4,6 +4,7 @@ package main
 
 import (
 	"errors"
+	"os"
 	"os/exec"
 	"syscall"
 	"unsafe"
@@ -70,3 +71,6 @@ func broadcastEnvironmentChange() {
 	var result uintptr
 	_, _, _ = proc.Call(hwndBroadcast, wmSettingChange, 0, uintptr(unsafe.Pointer(env)), smtoAbortIfHung, 5000, uintptr(unsafe.Pointer(&result)))
 }
+
+// userGetenv reads a variable. Windows gives every app the user's variables.
+func userGetenv(key string) string { return os.Getenv(key) }

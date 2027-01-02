@@ -83,6 +83,27 @@ func TestAgentSkillDetection(t *testing.T) {
 	}
 }
 
+func TestAgentSkillConfigVariables(t *testing.T) {
+	env := testAgentEnv(t)
+	codex, xdg := t.TempDir(), t.TempDir()
+	if err := os.Mkdir(filepath.Join(xdg, "opencode"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	vars := map[string]string{"CODEX_HOME": codex, "XDG_CONFIG_HOME": xdg, "CLAUDE_CONFIG_DIR": "relative"}
+	env.getenv = func(k string) string { return vars[k] }
+	claude, shared := agentStatus(t, env)
+	if !reflect.DeepEqual(shared.Found, []string{"Codex", "OpenCode"}) {
+		t.Errorf("found = %v", shared.Found)
+	}
+	// The shared folder is ~/.agents, wherever the agents keep their settings.
+	if want := filepath.Join("~", ".agents", "skills", "rolle", "SKILL.md"); shared.Path != want {
+		t.Errorf("shared path = %q, want %q", shared.Path, want)
+	}
+	if want := filepath.Join("~", ".claude", "skills", "rolle", "SKILL.md"); claude.Path != want {
+		t.Errorf("path for a relative variable = %q, want %q", claude.Path, want)
+	}
+}
+
 func TestAgentSkillInstallRefreshRemove(t *testing.T) {
 	env := testAgentEnv(t)
 	if err := env.install([]string{"claude", "shared"}); err != nil {
