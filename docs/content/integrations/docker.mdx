@@ -1,0 +1,60 @@
+---
+title: Docker
+description: Pull from and push to Amazon ECR with a rolle session, without docker login.
+---
+
+`rolle docker` makes `docker` sign in to private Amazon ECR registries with a rolle session. You do not run `aws ecr get-login-password` again, and no registry password is stored. It works while the session is active.
+
+The examples use a session name from `rolle session list`: `Acme Prod/AdministratorAccess`.
+
+```sh
+rolle start "Acme Prod/AdministratorAccess"
+rolle docker add "Acme Prod/AdministratorAccess"
+docker pull 123456789012.dkr.ecr.us-east-1.amazonaws.com/api:latest
+```
+
+## Choose registries
+
+Without a registry, `rolle docker add` adds the registry of the session's account in the session's region. `--region` picks another region. You can also name registries, for example one that another account shares with you:
+
+```sh
+rolle docker add "Acme Prod/AdministratorAccess" --region eu-west-1
+rolle docker add "Acme Prod/AdministratorAccess" 210987654321.dkr.ecr.us-east-1.amazonaws.com
+rolle docker list    # REGISTRY  SESSION  STATUS
+```
+
+Each registry uses one session. To change it, run `rolle docker add` again with another session. When several sessions reach one account, this choice decides which role pulls and pushes.
+
+The session's role needs `ecr:GetAuthorizationToken` and the usual ECR permissions for the repository. ECR Public, Google Artifact Registry, and Azure Container Registry are not supported.
+
+## When a pull fails
+
+Docker shows the message from rolle:
+
+| Message | Do |
+| --- | --- |
+| `session is not started` | Run the `rolle start` command in the message |
+| `login required` | Run the `rolle integration login` command in the message |
+| `no rolle session for <registry>` | The session was removed. Run `rolle docker add` with another one |
+| `docker-credential-rolle: executable file not found in $PATH` | The `rolle` command moved. Run `rolle docker add` again |
+
+## What it changes
+
+`rolle docker add` adds one line per registry to `credHelpers` in `~/.docker/config.json`, or in the folder that `$DOCKER_CONFIG` names. Every other entry stays. If a registry already has another credential helper, such as `ecr-login`, rolle stops and changes nothing.
+
+It also puts a small command, `docker-credential-rolle`, next to `rolle`, because Docker finds credential helpers by name on the `PATH`. If that folder is read-only, rolle uses a folder such as `~/.local/bin` when it is on your `PATH`. Otherwise it prints the one `sudo` command to run.
+
+Docker runs the helper for each pull and push. rolle gets a new password from ECR each time and does not save it. AWS keeps each password valid for up to 12 hours, also after you stop the session. `docker login` to one of these registries still works in scripts, but the password it gets is not saved.
+
+## Undo
+
+```sh
+rolle docker remove 123456789012.dkr.ecr.us-east-1.amazonaws.com
+rolle docker remove --all
+```
+
+After the last registry, this also removes `docker-credential-rolle`. Run it before you uninstall rolle. `rolle reset` does the same.
+
+## Amazon's credential helper
+
+[amazon-ecr-credential-helper](https://github.com/awslabs/amazon-ecr-credential-helper) also works with rolle, because it reads the AWS profile. It uses one profile at a time, from `AWS_PROFILE`. `rolle docker` sets the session per registry, so one build can pull from two accounts, and its errors name the rolle command to run.

@@ -74,6 +74,13 @@
       "capability": "CAPABILITY_FILES",
       "capabilityName": "FILES",
       "capabilityType": "CAPABILITY_TYPE_DIRECT",
+      "packageDir": "github.com/nateships/rolle/internal/docker",
+      "packageName": "docker"
+    },
+    {
+      "capability": "CAPABILITY_FILES",
+      "capabilityName": "FILES",
+      "capabilityType": "CAPABILITY_TYPE_DIRECT",
       "packageDir": "github.com/nateships/rolle/internal/filelock",
       "packageName": "filelock"
     },
@@ -195,6 +202,13 @@
       "capabilityType": "CAPABILITY_TYPE_DIRECT",
       "packageDir": "github.com/nateships/rolle/internal/discover",
       "packageName": "discover"
+    },
+    {
+      "capability": "CAPABILITY_NETWORK",
+      "capabilityName": "NETWORK",
+      "capabilityType": "CAPABILITY_TYPE_DIRECT",
+      "packageDir": "github.com/nateships/rolle/internal/docker",
+      "packageName": "docker"
     },
     {
       "capability": "CAPABILITY_NETWORK",
@@ -381,6 +395,13 @@
     {
       "capability": "CAPABILITY_READ_SYSTEM_STATE",
       "capabilityName": "READ_SYSTEM_STATE",
+      "capabilityType": "CAPABILITY_TYPE_TRANSITIVE",
+      "packageDir": "github.com/nateships/rolle/internal/docker",
+      "packageName": "docker"
+    },
+    {
+      "capability": "CAPABILITY_READ_SYSTEM_STATE",
+      "capabilityName": "READ_SYSTEM_STATE",
       "capabilityType": "CAPABILITY_TYPE_DIRECT",
       "packageDir": "github.com/nateships/rolle/internal/gcp",
       "packageName": "gcp"
@@ -627,6 +648,13 @@
       "capability": "CAPABILITY_UNANALYZED",
       "capabilityName": "UNANALYZED",
       "capabilityType": "CAPABILITY_TYPE_DIRECT",
+      "packageDir": "github.com/nateships/rolle/internal/docker",
+      "packageName": "docker"
+    },
+    {
+      "capability": "CAPABILITY_UNANALYZED",
+      "capabilityName": "UNANALYZED",
+      "capabilityType": "CAPABILITY_TYPE_DIRECT",
       "packageDir": "github.com/nateships/rolle/internal/filelock",
       "packageName": "filelock"
     },
@@ -718,6 +746,13 @@
       "capability": "CAPABILITY_UNSAFE_POINTER",
       "capabilityName": "UNSAFE_POINTER",
       "capabilityType": "CAPABILITY_TYPE_TRANSITIVE",
+      "packageDir": "github.com/nateships/rolle/internal/docker",
+      "packageName": "docker"
+    },
+    {
+      "capability": "CAPABILITY_UNSAFE_POINTER",
+      "capabilityName": "UNSAFE_POINTER",
+      "capabilityType": "CAPABILITY_TYPE_TRANSITIVE",
       "packageDir": "github.com/nateships/rolle/internal/kube",
       "packageName": "kube"
     },
@@ -783,6 +818,13 @@
       "capabilityType": "CAPABILITY_TYPE_DIRECT",
       "packageDir": "github.com/nateships/rolle/internal/discover",
       "packageName": "discover"
+    },
+    {
+      "capability": "CAPABILITY_REFLECT",
+      "capabilityName": "REFLECT",
+      "capabilityType": "CAPABILITY_TYPE_DIRECT",
+      "packageDir": "github.com/nateships/rolle/internal/docker",
+      "packageName": "docker"
     },
     {
       "capability": "CAPABILITY_REFLECT",
@@ -885,6 +927,13 @@
     {
       "capability": "CAPABILITY_EXEC",
       "capabilityName": "EXEC",
+      "capabilityType": "CAPABILITY_TYPE_TRANSITIVE",
+      "packageDir": "github.com/nateships/rolle/internal/docker",
+      "packageName": "docker"
+    },
+    {
+      "capability": "CAPABILITY_EXEC",
+      "capabilityName": "EXEC",
       "capabilityType": "CAPABILITY_TYPE_DIRECT",
       "packageDir": "github.com/nateships/rolle/internal/gcp",
       "packageName": "gcp"
@@ -947,6 +996,10 @@
     {
       "path": "github.com/aws/aws-sdk-go-v2/internal/v4a",
       "version": "v1.5.22"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/service/ecr",
+      "version": "v1.72.5"
     },
     {
       "path": "github.com/aws/aws-sdk-go-v2/service/eks",
@@ -1257,6 +1310,24 @@
         "response_snapshot_update_test.go",
         "snapshot_test.go"
       ],
+      "path": "github.com/aws/aws-sdk-go-v2/service/ecr"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/service/ecr/internal/endpoints"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/service/ecr/schemas"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/service/ecr/types"
+    },
+    {
+      "ignoredFiles": [
+        "request_snapshot_test.go",
+        "response_snapshot_test.go",
+        "response_snapshot_update_test.go",
+        "snapshot_test.go"
+      ],
       "path": "github.com/aws/aws-sdk-go-v2/service/eks"
     },
     {
@@ -1392,6 +1463,9 @@
       "path": "github.com/aws/smithy-go/internal/bignum"
     },
     {
+      "path": "github.com/aws/smithy-go/internal/errors"
+    },
+    {
       "path": "github.com/aws/smithy-go/internal/eventstream"
     },
     {
@@ -1448,6 +1522,9 @@
     },
     {
       "path": "github.com/aws/smithy-go/transport/http/internal/io"
+    },
+    {
+      "path": "github.com/aws/smithy-go/transport/http/protocol/awsjson"
     },
     {
       "path": "github.com/aws/smithy-go/transport/http/protocol/awsquery"
@@ -1544,6 +1621,9 @@
     },
     {
       "path": "github.com/nateships/rolle/internal/discover"
+    },
+    {
+      "path": "github.com/nateships/rolle/internal/docker"
     },
     {
       "ignoredFiles": [

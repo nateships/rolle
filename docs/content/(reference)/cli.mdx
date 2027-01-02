@@ -8,7 +8,7 @@ The CLI and the desktop app share one workspace. A session started in one is act
 ```
 rolle [command] [flags]
   --debug        verbose diagnostics (same as ROLLE_DEBUG=1)
-  --json         machine-readable output for the list, status, start, kube, and cleanup commands
+  --json         machine-readable output for the list, status, start, kube, docker, and cleanup commands
   -v, --version  print the version
 ```
 
@@ -77,6 +77,16 @@ See [Agents and scripts](/agents).
 | `rolle kube token <session>` | Print an `ExecCredential` for kubectl. The AKS and GKE contexts from `kube add` run this |
 
 [Kubernetes](/integrations/kubernetes) covers authentication per cloud.
+
+## Docker
+
+| Command | Purpose |
+| --- | --- |
+| `rolle docker add <session> [registry ...] [--region R]` | Make `docker` sign in to Amazon ECR registries with the session. Without a registry, adds the one of the session's account |
+| `rolle docker list` | List the registries, their sessions, and their status |
+| `rolle docker remove <registry ...>` / `remove --all` | Stop signing in through rolle |
+
+[Docker](/integrations/docker) covers what this changes on your computer.
 
 ## Credentials
 

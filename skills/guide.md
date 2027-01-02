@@ -43,6 +43,8 @@ vars="$(rolle env "my-project")" && eval "$vars" && gcloud storage ls
 
 Keep this form. With `eval "$(rolle env ...)"`, a failure in rolle is lost and the tool runs with whatever credentials it finds next. The `az` CLI does not read these variables. It needs its own `az login`.
 
+**Docker with Amazon ECR.** If `docker pull` or `docker push` has no login for a registry, run `rolle docker list --json`. If the registry is missing, ask the user which session to use, then run `rolle docker add "<name>" <registry>`. It edits the user's Docker config, so ask first. Do not run `aws ecr get-login-password`: it prints a password.
+
 ## Keep a session alive
 
 **AWS renews itself.** The profile calls rolle through `credential_process`, and rolle gets new credentials when the old ones are about to expire. This works without the desktop app. Do not write a refresh loop, restart the session on a timer, or copy keys into the environment: copied keys do not renew. `expires` is the end of the current credentials, not of the session.
