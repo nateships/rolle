@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api, errorMessage, type AgentSkill } from "@/lib/api";
 
+// Monospace letters look larger than the text around them, so they are a step smaller.
+const CODE = "rounded bg-muted px-1 py-px font-mono text-[10px]";
+
 /** The button that opens the dialog for the agent skill. */
 export function AgentSetup({ onClose }: { onClose?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -67,57 +70,55 @@ function AgentFolders() {
   if (!folders) return <div className="h-48" aria-busy="true" />;
 
   return (
-    <>
-      <div className="divide-y rounded-lg border">
-        <CommandLineInstall row />
-        {folders.map((f) => {
-          const found = f.found ?? [];
-          const names = (found.length ? found : (f.agents ?? [])).join(", ");
-          const spinner = busy === f.id && <Loader2 className="size-3.5 animate-spin" />;
-          return (
-            <SetupRow
-              key={f.id}
-              label={names}
-              hint={
-                <>
-                  <p className="font-mono text-[11px] break-all">{f.path}</p>
-                  {!found.length && <p>Not found on this computer.</p>}
-                  {f.state === "other" && <p>Installed another way. rolle does not change it.</p>}
-                </>
-              }
-            >
-              {f.state && <InstalledMark />}
-              {f.state === "installed" && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-7"
-                  aria-label={`Remove from ${names}`}
-                  disabled={!!busy}
-                  onClick={() => void run(f.id, () => api.RemoveAgentSkill(f.id), "Agent skill removed")}
-                >
-                  {spinner} Remove
-                </Button>
-              )}
-              {!f.state && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  aria-label={`Install for ${names}`}
-                  disabled={!!busy}
-                  onClick={() => void run(f.id, () => api.InstallAgentSkills([f.id]), "Agent skill installed")}
-                >
-                  {spinner} Install
-                </Button>
-              )}
-            </SetupRow>
-          );
-        })}
-      </div>
-      <p className="text-[11px] text-muted-foreground">
-        Using <code className="font-mono">CLAUDE_CONFIG_DIR</code>? Run{" "}
-        <code className="font-mono">rolle skill install</code> in a terminal.
+    <div className="divide-y overflow-hidden rounded-lg border">
+      <CommandLineInstall row />
+      {folders.map((f) => {
+        const found = f.found ?? [];
+        const names = (found.length ? found : (f.agents ?? [])).join(", ");
+        const spinner = busy === f.id && <Loader2 className="size-3.5 animate-spin" />;
+        return (
+          <SetupRow
+            key={f.id}
+            label={names}
+            hint={
+              <>
+                <p className="font-mono text-[11px] break-all">{f.path}</p>
+                {!found.length && <p>Not found on this computer.</p>}
+                {f.state === "other" && <p>Installed another way. rolle does not change it.</p>}
+              </>
+            }
+          >
+            {f.state && <InstalledMark />}
+            {f.state === "installed" && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7"
+                aria-label={`Remove from ${names}`}
+                disabled={!!busy}
+                onClick={() => void run(f.id, () => api.RemoveAgentSkill(f.id), "Agent skill removed")}
+              >
+                {spinner} Remove
+              </Button>
+            )}
+            {!f.state && (
+              <Button
+                size="sm"
+                variant="secondary"
+                aria-label={`Install for ${names}`}
+                disabled={!!busy}
+                onClick={() => void run(f.id, () => api.InstallAgentSkills([f.id]), "Agent skill installed")}
+              >
+                {spinner} Install
+              </Button>
+            )}
+          </SetupRow>
+        );
+      })}
+      <p className="bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+        With <code className={CODE}>CLAUDE_CONFIG_DIR</code>, run <code className={CODE}>rolle skill install</code> in a
+        terminal.
       </p>
-    </>
+    </div>
   );
 }
