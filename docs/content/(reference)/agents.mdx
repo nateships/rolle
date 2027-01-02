@@ -47,9 +47,26 @@ Integrations report `signedIn`, and for AWS the token `expires`. No shape carrie
 | `3` | Sign-in needed | Stop. Ask a person to run `rolle integration login <alias>`, or `rolle start <session>` for a console login. Sign-in opens a browser and needs a person to approve |
 | `4` | The session or integration does not exist | Run `rolle session list --json` and pick from it |
 
+## Agent skill
+
+The repository has an [agent skill](https://github.com/nateships/rolle/blob/main/skills/rolle/SKILL.md) that teaches an agent to pick a session, start it, keep it alive, and ask you when a sign-in is needed. Agents that support [Agent Skills](https://agentskills.io) load it when a task needs cloud access. Install it for your user:
+
+```sh
+npx skills add nateships/rolle --global
+```
+
+The command asks which agents to install for. `skills` is a [third-party tool from Vercel](https://github.com/vercel-labs/skills), not part of rolle. It sends its own anonymous usage telemetry to its makers, not to rolle. Set `DISABLE_TELEMETRY=1` to turn that off. rolle and the skill file have no telemetry.
+
+To install without that tool, copy the file. For Claude Code:
+
+```sh
+mkdir -p ~/.claude/skills/rolle
+curl -fsSL https://raw.githubusercontent.com/nateships/rolle/main/skills/rolle/SKILL.md -o ~/.claude/skills/rolle/SKILL.md
+```
+
 ## Agent instructions
 
-Add this to the instructions file your agent reads, for example `AGENTS.md` or `CLAUDE.md`:
+For an agent without skills, add this to the instructions file it reads, for example `AGENTS.md` or `CLAUDE.md`:
 
 ```text
 Cloud credentials come from rolle. Run `rolle session list --json` to see the
