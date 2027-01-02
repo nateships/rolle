@@ -69,6 +69,9 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	if os.Getenv("ROLLE_DEMO") != "1" {
+		svc.DockerHelper = desktopDockerHelper(runtime.GOOS)
+	}
 
 	// Read the stored preferences first. ROLLE_DEBUG overrides the logging one when set.
 	st := currentSettings(svc)

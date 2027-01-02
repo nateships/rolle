@@ -363,3 +363,49 @@ func TestPaths(t *testing.T) {
 		}
 	}
 }
+
+func TestContextsUseAndRemove(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config")
+	entry := func(name, server, user string) Entry {
+		return Entry{Context: name, Cluster: name, Server: server, User: user, Exec: RolleExec("s")}
+	}
+	if err := Merge(path, []Entry{entry("a", "https://a", "shared"), entry("b", "https://b", "shared"), entry("c", "https://c", "own")}, "b"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Contexts(path)
+	if err != nil || len(got) != 3 || got[1] != (Context{Name: "b", User: "shared", Server: "https://b", Current: true}) || got[0].Current {
+		t.Fatalf("Contexts = %+v, %v", got, err)
+	}
+	if err := Use(path, "c"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Use(path, "ghost"); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("Use unknown = %v", err)
+	}
+	// The user that b still needs stays. The current context goes with c.
+	for _, name := range []string{"a", "c"} {
+		if err := Remove(path, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	doc, err := load(path)
+	if err != nil || find(doc, "users", "shared") == nil || find(doc, "users", "own") != nil || find(doc, "clusters", "a") != nil || find(doc, "clusters", "b") == nil || doc["current-context"] != "" {
+		t.Fatalf("kubeconfig after Remove = %v, %v", doc, err)
+	}
+	if err := Remove(path, "a"); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("second Remove = %v", err)
+	}
+}
+
+func TestFreeName(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config")
+	for _, want := range []string{"web", "web-us-east-1", "web-us-east-1-2", "web-us-east-1-3"} {
+		got, err := FreeName(path, "web", "web-us-east-1")
+		if err != nil || got != want {
+			t.Fatalf("FreeName = %q, %v, want %q", got, err, want)
+		}
+		if err := Merge(path, []Entry{{Context: got, Cluster: got}}, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

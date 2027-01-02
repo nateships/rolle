@@ -141,23 +141,16 @@ func kubeAddCmd() *cobra.Command {
 	return cmd
 }
 
-// kubeEntries builds one kubeconfig entry per cluster. The AWS exec plugin
-// names its cluster, so each cluster gets its own user; an Azure or Google
-// Cloud session has one user for every cluster.
+// kubeEntries builds one kubeconfig entry per cluster. A context takes the
+// name of its cluster unless context is set.
 func kubeEntries(sess *core.Session, clusters []kube.Cluster, context string) []kube.Entry {
 	entries := make([]kube.Entry, 0, len(clusters))
 	for _, c := range clusters {
-		e := kube.Entry{Context: c.Name, Cluster: c.Name, Server: c.Endpoint, CA: c.CA}
+		name := c.Name
 		if context != "" {
-			e.Context = context
+			name = context
 		}
-		if sess.Kind.Cloud() == core.CloudAWS {
-			profile := app.ProfileName(sess)
-			e.User, e.Exec = "rolle:"+profile+"@"+c.Name, kube.AWSExec(c.Region, c.Name, profile)
-		} else {
-			e.User, e.Exec = "rolle:"+sess.Name, kube.RolleExec(sess.Name)
-		}
-		entries = append(entries, e)
+		entries = append(entries, app.KubeEntry(sess, c, name))
 	}
 	return entries
 }

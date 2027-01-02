@@ -7,6 +7,7 @@ import {
   MoreHorizontal,
   Pencil,
   Play,
+  Plug,
   Square,
   SquareTerminal,
   Star,
@@ -32,6 +33,7 @@ import { CloudGlyph } from "@/components/Brand";
 import { MFADialog } from "@/components/dialogs/Dialogs";
 import { RenameDialog, type RenameTarget } from "@/components/dialogs/RenameDialog";
 import { RemoveKeysDialog, type RemoveKeysTarget } from "@/components/dialogs/RemoveKeysDialog";
+import { ConnectToolsDialog } from "@/components/dialogs/ConnectToolsDialog";
 import { TakeOverProfileDialog } from "@/components/dialogs/TakeOverProfileDialog";
 import { api, errorMessage, Kind, Status, type Integration, type Session, type Workspace } from "@/lib/api";
 import { celebrate } from "@/lib/celebrate";
@@ -84,6 +86,7 @@ export function SessionRow({
   // True while the user confirms the takeover of a profile that another tool configures in ~/.aws/config.
   const [takingOver, setTakingOver] = useState(false);
   const [regionOpen, setRegionOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const profileName = isAWSKind(s.kind) ? s.aws?.profile || "default" : "";
   // Static keys under the same profile name win over this session.
   const shadowedBy = isAWSKind(s.kind) ? shadows?.[profileName] : undefined;
@@ -219,6 +222,7 @@ export function SessionRow({
   const roleName = s.kind === Kind.KindAWSSSORole ? s.aws?.roleName : undefined;
   // One action list feeds the row menu and the right-click menu.
   const common: Action[] = [
+    { label: "Connect tools", icon: <Plug />, onSelect: () => setToolsOpen(true) },
     {
       label: s.favorite ? "Remove from favorites" : "Add to favorites",
       icon: <Star />,
@@ -567,6 +571,13 @@ export function SessionRow({
               profile={takingOver ? profileName : null}
               onClose={() => setTakingOver(false)}
               onDone={startAfterFix}
+            />
+            <ConnectToolsDialog
+              session={toolsOpen ? s : null}
+              defaultRegion={workspace.settings?.defaultRegion}
+              starting={busy}
+              onStart={begin}
+              onClose={() => setToolsOpen(false)}
             />
             <RegionDialog session={regionOpen ? s : null} onClose={() => setRegionOpen(false)} />
           </TableCell>

@@ -5,6 +5,8 @@ description: Pull from and push to Amazon ECR with a rolle session, without dock
 
 `rolle docker` makes `docker` sign in to private Amazon ECR registries with a rolle session. You do not run `aws ecr get-login-password` again, and no registry password is stored. It works while the session is active.
 
+In the desktop app, open the session's menu, choose **Connect tools**, and add the registry. See [Connect tools](/desktop/dashboard#connect-tools). This page covers the CLI.
+
 The examples use a session name from `rolle session list`: `Acme Prod/AdministratorAccess`.
 
 ```sh

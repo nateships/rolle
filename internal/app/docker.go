@@ -70,6 +70,9 @@ func (s *Service) SessionRegistry(ctx context.Context, ref, region string) (stri
 	if region == "" {
 		region = w.EffectiveSettings().DefaultRegion
 	}
+	if s.demo {
+		return demoRegistry(sess, region), nil
+	}
 	_, host, err := docker.ECRLogin(ctx, creds, region, false)
 	if err != nil {
 		return "", err

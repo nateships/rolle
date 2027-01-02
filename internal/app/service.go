@@ -53,6 +53,11 @@ type Service struct {
 	// DockerConfigPath is the config.json of Docker. Empty means that a reset
 	// leaves Docker alone.
 	DockerConfigPath string
+	// KubeConfigPath is the kubeconfig that the desktop app edits. Empty
+	// means kube.DefaultPath.
+	KubeConfigPath string
+	// demo answers for the clouds with fictional clusters and registries.
+	demo bool
 	// DockerHelper puts the credential helper for Docker on the PATH.
 	DockerHelper docker.Helper
 }

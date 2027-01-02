@@ -33,6 +33,17 @@ In a narrow window, open **More actions** (…) on the row to find the terminal,
 
 The row menu renames a session, sets the AWS profile name, changes the region, and removes the session. For an Identity Center role, the rename dialog's **Apply to this role in every account** switch names the permission set in every account. Sync keeps that name for new roles. The account row's menu hides or unhides every role of the account. A role that a later sync finds is not hidden. Hiding a session removes it from the favorites. Starring a hidden session unhides it. Right-click **Hidden** in the sidebar for **Unhide all**.
 
+## Connect tools
+
+**Connect tools** in the row menu sets up `kubectl` and `docker` to sign in with the session. Start the session first.
+
+- **Kubernetes clusters** lists the EKS, AKS, or GKE clusters the session can reach. **Add** writes a context to `~/.kube/config`. **Make current** switches `kubectl` to it. **Remove** takes out a context that rolle added.
+- **Container registries** shows the Amazon ECR registry of the session's account. **Add** makes `docker` sign in to it with this session. **Remove** undoes that.
+
+An AWS session searches one region at a time. Pick another one at the top of the dialog. The choice does not change the session's region.
+
+The app does not see variables from your shell. If you set `KUBECONFIG` or `DOCKER_CONFIG`, use [`rolle kube add`](/integrations/kubernetes) or [`rolle docker add`](/integrations/docker) in a terminal.
+
 ## Tags
 
 Tags are groups you define. The **+** next to **Tags** in the sidebar creates one. Click the icon left of the name to pick a [Lucide](https://lucide.dev/icons) icon and a color. Drag a session onto a tag, or use **Tags** in the session's menu. A tag shows on its sessions as a chip. Its sidebar entry filters the table. Drag a tag onto another to reorder. The tag's menu edits or removes it. Removing a tag takes it off every session. The CLI has `rolle tag` and `rolle session tag`.

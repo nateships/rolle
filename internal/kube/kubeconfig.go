@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v4"
@@ -55,6 +56,115 @@ func Merge(path string, entries []Entry, current string) error {
 		doc["current-context"] = current
 	}
 	return save(path, doc)
+}
+
+// Context is a context in a kubeconfig, with the parts that say where it goes
+// and who signs in.
+type Context struct {
+	Name    string
+	User    string
+	Server  string
+	Current bool
+}
+
+// Contexts lists the contexts in the kubeconfig at path.
+func Contexts(path string) ([]Context, error) {
+	doc, err := load(path)
+	if err != nil {
+		return nil, err
+	}
+	list, _ := doc["contexts"].([]any)
+	out := make([]Context, 0, len(list))
+	for _, it := range list {
+		item, _ := it.(map[string]any)
+		name, _ := item["name"].(string)
+		body, _ := item["context"].(map[string]any)
+		c := Context{Name: name, Current: name != "" && doc["current-context"] == name}
+		c.User, _ = body["user"].(string)
+		cluster, _ := body["cluster"].(string)
+		if found := find(doc, "clusters", cluster); found != nil {
+			spec, _ := found["cluster"].(map[string]any)
+			c.Server, _ = spec["server"].(string)
+		}
+		out = append(out, c)
+	}
+	return out, nil
+}
+
+// FreeName returns name when no context and no cluster has it,
+// else the first free name of alt, alt-2, alt-3, and so on.
+func FreeName(path, name, alt string) (string, error) {
+	doc, err := load(path)
+	if err != nil {
+		return "", err
+	}
+	free := func(n string) bool { return find(doc, "contexts", n) == nil && find(doc, "clusters", n) == nil }
+	for _, n := range []string{name, alt} {
+		if free(n) {
+			return n, nil
+		}
+	}
+	for i := 2; ; i++ {
+		if n := fmt.Sprintf("%s-%d", alt, i); free(n) {
+			return n, nil
+		}
+	}
+}
+
+// Use makes context the current one.
+func Use(path, context string) error {
+	doc, err := load(path)
+	if err != nil {
+		return err
+	}
+	if find(doc, "contexts", context) == nil {
+		return fmt.Errorf("context %q in %s: %w", context, path, core.ErrNotFound)
+	}
+	doc["current-context"] = context
+	return save(path, doc)
+}
+
+// Remove deletes context, and its cluster and user when no other context uses
+// them.
+func Remove(path, context string) error {
+	doc, err := load(path)
+	if err != nil {
+		return err
+	}
+	item := find(doc, "contexts", context)
+	if item == nil {
+		return fmt.Errorf("context %q in %s: %w", context, path, core.ErrNotFound)
+	}
+	drop(doc, "contexts", context)
+	body, _ := item["context"].(map[string]any)
+	for key, list := range map[string]string{"cluster": "clusters", "user": "users"} {
+		if name, ok := body[key].(string); ok && !used(doc, key, name) {
+			drop(doc, list, name)
+		}
+	}
+	if doc["current-context"] == context {
+		doc["current-context"] = ""
+	}
+	return save(path, doc)
+}
+
+// used reports whether a context names the cluster or the user.
+func used(doc map[string]any, key, name string) bool {
+	list, _ := doc["contexts"].([]any)
+	return slices.ContainsFunc(list, func(it any) bool {
+		item, _ := it.(map[string]any)
+		body, _ := item["context"].(map[string]any)
+		return body[key] == name
+	})
+}
+
+// drop removes the named item of a kubeconfig list.
+func drop(doc map[string]any, key, name string) {
+	list, _ := doc[key].([]any)
+	doc[key] = slices.DeleteFunc(list, func(it any) bool {
+		item, ok := it.(map[string]any)
+		return ok && item["name"] == name
+	})
 }
 
 // Attached tells where attach found the context and which user it changed.
