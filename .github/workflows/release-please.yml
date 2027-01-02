@@ -16,9 +16,16 @@ on:
 
 permissions: {}
 
+# A new run waits for the run in progress. Two runs at the same time must not
+# both change the release pull request.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
       pull-requests: write
