@@ -222,7 +222,6 @@ function IconPanel({
           onChange={(e) => onColor(e.target.value)}
           aria-label="Color value"
           className="h-7 w-[5.5rem] font-mono text-xs"
-          spellCheck={false}
         />
       </div>
     </div>
