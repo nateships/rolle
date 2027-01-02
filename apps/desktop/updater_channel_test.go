@@ -17,7 +17,9 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/updater"
 
 	"github.com/nateships/rolle/internal/core"
@@ -415,6 +417,66 @@ func TestPendingUpdateReportsLastBackgroundResult(t *testing.T) {
 	pendingUpdate.mu.Unlock()
 	if got := r.PendingUpdate(); got == nil || got.Version != "2.0.0" {
 		t.Fatalf("pending = %+v", got)
+	}
+}
+
+// quietHost is an updater host that drops the events of the updater itself.
+type quietHost struct{ updater.Host }
+
+func (quietHost) Emit(string, ...any) bool { return false }
+
+// A check that the user starts must reach the footer like a background check.
+func TestCheckForUpdatesOffersTheReleaseInTheFooter(t *testing.T) {
+	withManaged(t, false)
+	pendingUpdate.mu.Lock()
+	old := pendingUpdate.info
+	pendingUpdate.info = nil
+	pendingUpdate.mu.Unlock()
+	t.Cleanup(func() {
+		pendingUpdate.mu.Lock()
+		pendingUpdate.info = old
+		pendingUpdate.mu.Unlock()
+	})
+	srv := updateFeed(t)
+	pointFeeds(t, srv.URL+"/manifest.json", srv.URL+"/releases")
+
+	r := testrolle(t)
+	// Wails keeps one app per process, so the test gives it a new updater.
+	r.app = application.New(application.Options{})
+	prev := r.app.Updater
+	t.Cleanup(func() { r.app.Updater = prev })
+	r.app.Updater = updater.New(quietHost{})
+	if err := r.app.Updater.Init(updater.Config{
+		CurrentVersion: version.Version,
+		Providers:      []updater.Provider{&channelProvider{settings: settingsWith(""), key: feedPub}},
+		PublicKey:      feedPub,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	events := make(chan UpdateInfo, 1)
+	t.Cleanup(r.app.Event.On(EventUpdateAvailable, func(e *application.CustomEvent) {
+		if info, ok := e.Data.(UpdateInfo); ok {
+			events <- info
+		}
+	}))
+
+	info, err := r.CheckForUpdates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !info.Available || info.Version != "2.0.0" {
+		t.Fatalf("info = %+v", info)
+	}
+	if got := r.PendingUpdate(); got == nil || got.Version != "2.0.0" {
+		t.Errorf("pending = %+v", got)
+	}
+	select {
+	case got := <-events:
+		if got != info {
+			t.Errorf("event = %+v, want %+v", got, info)
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("no update event")
 	}
 }
 
