@@ -7,6 +7,7 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.51.4
 	github.com/aws/aws-sdk-go-v2/config v1.34.5
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.5
+	github.com/aws/aws-sdk-go-v2/service/ecr v1.72.5
 	github.com/aws/aws-sdk-go-v2/service/eks v1.108.5
 	github.com/aws/aws-sdk-go-v2/service/sso v1.41.5
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.46.5

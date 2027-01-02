@@ -318,6 +318,9 @@ type Workspace struct {
 	// Aliases rename Identity Center accounts and permission sets in every
 	// session name. They apply across every portal.
 	Aliases *Aliases `json:"aliases,omitempty"`
+	// Registries maps the host of a container registry to the ID of the
+	// session that Docker signs in with.
+	Registries map[string]string `json:"registries,omitempty"`
 	// Onboarded is set once the desktop walkthrough completes.
 	Onboarded bool `json:"onboarded"`
 	// Settings holds user preferences. Nil means defaults.

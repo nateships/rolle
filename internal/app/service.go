@@ -6,10 +6,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -22,6 +24,7 @@ import (
 	"github.com/nateships/rolle/internal/core"
 	"github.com/nateships/rolle/internal/credcache"
 	"github.com/nateships/rolle/internal/debug"
+	"github.com/nateships/rolle/internal/docker"
 	"github.com/nateships/rolle/internal/gcp"
 	"github.com/nateships/rolle/internal/netcfg"
 	"github.com/nateships/rolle/internal/paths"
@@ -47,6 +50,11 @@ type Service struct {
 	// Policy reads the organization's configuration profile. Nil means no
 	// profile.
 	Policy func() policy.Policy
+	// DockerConfigPath is the config.json of Docker. Empty means that a reset
+	// leaves Docker alone.
+	DockerConfigPath string
+	// DockerHelper puts the credential helper for Docker on the PATH.
+	DockerHelper docker.Helper
 }
 
 // loadPolicy reads the organization's profile. Tests replace it, so that they
@@ -63,6 +71,10 @@ func Default() (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
+	dockerPath, err := docker.DefaultConfigPath()
+	if err != nil {
+		return nil, err
+	}
 	s := &Service{
 		WorkspacePath: workspace.DefaultPath(),
 		AWSConfigPath: awsPath,
@@ -73,6 +85,8 @@ func Default() (*Service, error) {
 		// can see different values, and both must use one lock file.
 		LockDir: filepath.Join(paths.CacheDir(), "locks"),
 		Policy:  loadPolicy,
+
+		DockerConfigPath: dockerPath,
 	}
 	// A shell can point GOOGLE_APPLICATION_CREDENTIALS at a file in this
 	// folder. rolle must not read that file as the user's credentials.
@@ -1370,7 +1384,8 @@ func (s *Service) ReplayOnboarding() error {
 }
 
 // ResetAll removes every integration and session, their secrets, cached
-// credentials, and rolle-owned AWS profiles, then deletes the workspace file.
+// credentials, rolle-owned AWS profiles, and Docker registry logins, then
+// deletes the workspace file.
 func (s *Service) ResetAll() error {
 	w, err := s.Load()
 	if err != nil {
@@ -1396,6 +1411,10 @@ func (s *Service) ResetAll() error {
 	}
 	for _, in := range w.Integrations {
 		keep(s.forgetIntegration(in))
+	}
+	if s.DockerConfigPath != "" && len(w.Registries) > 0 {
+		keep(docker.RemoveHosts(s.DockerConfigPath, slices.Collect(maps.Keys(w.Registries))))
+		keep(s.DockerHelper.Remove())
 	}
 	keep(os.RemoveAll(s.Cache.Dir))
 	if err := os.Remove(s.WorkspacePath); err != nil && !errors.Is(err, os.ErrNotExist) {

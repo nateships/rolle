@@ -422,6 +422,12 @@ export interface Workspace {
     "aliases"?: Aliases | null;
 
     /**
+     * Registries maps the host of a container registry to the ID of the
+     * session that Docker signs in with.
+     */
+    "registries"?: { [_ in string]?: string } | null;
+
+    /**
      * Onboarded is set once the desktop walkthrough completes.
      */
     "onboarded": boolean;
