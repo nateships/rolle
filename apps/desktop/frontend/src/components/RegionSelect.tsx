@@ -67,6 +67,8 @@ export function RegionSelect({
               <Search className="size-4 shrink-0 opacity-50" />
               <Combobox.Input
                 placeholder="Search regions…"
+                autoCorrect="off"
+                spellCheck={false}
                 className="h-8 w-full bg-transparent text-sm outline-hidden placeholder:text-muted-foreground"
               />
             </div>
