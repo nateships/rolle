@@ -60,26 +60,26 @@ function Tools({ session, aws, initialRegion }: { session: Session; aws: boolean
       {aws && <RegionSelect value={region} onChange={setRegion} />}
       <Clusters key={`clusters-${region}`} session={session} region={aws ? region : ""} />
       {aws && <Registries key={`registries-${region}`} session={session} region={region} />}
-      <div className="divide-y overflow-hidden rounded-lg border">
+      <div className="rounded-lg border empty:hidden">
         <CommandLineInstall row hint={`${aws ? "docker" : "kubectl"} runs it to sign in.`} />
-        <p className="bg-muted/40 px-3 py-2 text-[11px] leading-4 text-muted-foreground">
-          If you set <code className={CODE}>KUBECONFIG</code>
-          {aws && (
-            <>
-              {" "}
-              or <code className={CODE}>DOCKER_CONFIG</code>
-            </>
-          )}
-          , use <code className={CODE}>rolle kube add</code>
-          {aws && (
-            <>
-              {" "}
-              or <code className={CODE}>rolle docker add</code>
-            </>
-          )}{" "}
-          in a terminal.
-        </p>
       </div>
+      <p className="text-[11px] leading-4 text-muted-foreground">
+        If you set <code className={CODE}>KUBECONFIG</code>
+        {aws && (
+          <>
+            {" "}
+            or <code className={CODE}>DOCKER_CONFIG</code>
+          </>
+        )}
+        , use <code className={CODE}>rolle kube add</code>
+        {aws && (
+          <>
+            {" "}
+            or <code className={CODE}>rolle docker add</code>
+          </>
+        )}{" "}
+        in a terminal.
+      </p>
     </>
   );
 }

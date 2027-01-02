@@ -89,6 +89,23 @@ describe("ConnectToolsDialog", () => {
     expect(screen.getByRole("button", { name: "Add jobs" })).toBeInTheDocument();
   });
 
+  it("shows the rolle command only if it was missing on open", async () => {
+    const status = vi.spyOn(api, "CLIStatus").mockResolvedValue({ installed: false });
+    vi.spyOn(api, "InstallCLI").mockResolvedValue({ installed: true });
+    const user = open(active());
+    const install = await screen.findByRole("button", { name: "Install command" });
+    status.mockResolvedValue({ installed: true });
+    await user.click(install);
+    expect(await screen.findByText("Installed")).toBeInTheDocument();
+  });
+
+  it("leaves the rolle command out when it is installed", async () => {
+    vi.spyOn(api, "CLIStatus").mockResolvedValue({ installed: true });
+    open(active());
+    expect(await screen.findByText("web")).toBeInTheDocument();
+    expect(screen.queryByText("rolle command")).not.toBeInTheDocument();
+  });
+
   it("offers only clusters for Azure, without a region", async () => {
     clusters.mockResolvedValue([]);
     const s = session({ kind: Kind.KindAzure, status: Status.StatusActive, region: "" });

@@ -37,22 +37,26 @@ export function CommandLineInstall({
   className,
 }: {
   compact?: boolean;
-  /** A row of a setup list. */
+  /** A row of a setup list. Not shown if the command was ready when the list opened. */
   row?: boolean;
   /** What the command is for, in a row. */
   hint?: string;
   className?: string;
 }) {
   const [status, setStatus] = useState<CLIStatus | null>(null);
+  const [readyAtOpen, setReadyAtOpen] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const refresh = () =>
     void api
       .CLIStatus()
-      .then(setStatus)
+      .then((s) => {
+        setStatus(s);
+        setReadyAtOpen((was) => was ?? (s.installed && s.reason !== "outdated"));
+      })
       .catch((e) => toast.error(errorMessage(e)));
   useEffect(refresh, []);
 
-  if (!status || status.reason === "unsupported") return null;
+  if (!status || status.reason === "unsupported" || (row && readyAtOpen)) return null;
 
   async function run(action: () => Promise<unknown>, done: string) {
     setBusy(true);

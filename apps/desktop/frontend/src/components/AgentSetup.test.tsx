@@ -71,6 +71,12 @@ describe("AgentSetup", () => {
     expect(screen.queryByRole("button", { name: /^Install for/ })).not.toBeInTheDocument();
   });
 
+  it("leaves the command out when it is installed", async () => {
+    vi.spyOn(api, "CLIStatus").mockResolvedValue({ installed: true });
+    await open([claude, shared]);
+    expect(screen.queryByText("rolle command")).not.toBeInTheDocument();
+  });
+
   it("installs the missing command from the same list", async () => {
     const status = vi.spyOn(api, "CLIStatus").mockResolvedValueOnce({ installed: false });
     status.mockResolvedValue({ installed: true, path: "/usr/local/bin/rolle" });
