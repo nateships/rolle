@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/nateships/rolle/compare/v0.23.1...v0.24.0) (2027-01-02)
+
+
+### Features
+
+* **desktop:** set up coding agents from Settings ([#647](https://github.com/nateships/rolle/issues/647)) ([43ab46b](https://github.com/nateships/rolle/commit/43ab46b8793986204730c10827169aaf2ca4921f))
+
 ## [0.23.1](https://github.com/nateships/rolle/compare/v0.23.0...v0.23.1) (2027-01-02)
 
 
