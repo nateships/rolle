@@ -44,13 +44,14 @@ var releasesAPI = "https://api.github.com/repos/nateships/rolle/releases?per_pag
 // checkInterval is how often background update checks run.
 const checkInterval = 6 * time.Hour
 
-// EventUpdateAvailable carries an UpdateInfo when a background check finds a
-// newer release. The sidebar shows it; the updater window opens on request.
+// EventUpdateAvailable carries an UpdateInfo when a check finds a newer
+// release, in the background or on request. The footer offers it; the updater
+// window opens on click.
 const EventUpdateAvailable = "update:available"
 
-// pendingUpdate remembers the last release a background check found. The
-// first check runs at launch, often before the frontend listens for the
-// event, so the frontend asks for this on mount.
+// pendingUpdate remembers the last release a check found. The first check runs
+// at launch, often before the frontend listens for the event, so the frontend
+// asks for this on mount.
 var pendingUpdate struct {
 	mu   sync.Mutex
 	info *UpdateInfo
@@ -115,32 +116,36 @@ func backgroundCheck(a *application.App, svc *app.Service) {
 	if st, err := svc.Settings(); err != nil || st.AutoUpdateOff {
 		return
 	}
-	c, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	rel, err := a.Updater.Check(c)
+	info, err := checkRelease(a)
 	if err != nil {
 		debug.Logf("updater", "background check: %v", err)
 		return
 	}
-	if rel == nil {
-		return
+	if info.Available {
+		debug.Logf("updater", "background check: %s available", info.Version)
 	}
-	debug.Logf("updater", "background check: %s available", rel.Version)
-	info := UpdateInfo{
-		Enabled:        true,
-		CurrentVersion: version.Version,
-		Available:      true,
-		Version:        rel.Version,
-		Notes:          rel.Notes,
-		State:          string(a.Updater.State()),
+}
+
+// checkRelease asks the feed for a newer release. It remembers a release that
+// it finds and tells the frontend, so the footer offers the update after
+// every kind of check.
+func checkRelease(a *application.App) (UpdateInfo, error) {
+	c, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	rel, err := a.Updater.Check(c)
+	info := UpdateInfo{Enabled: true, CurrentVersion: version.Version, State: string(a.Updater.State())}
+	if err != nil || rel == nil {
+		return info, err
 	}
+	info.Available, info.Version, info.Notes = true, rel.Version, rel.Notes
 	pendingUpdate.mu.Lock()
 	pendingUpdate.info = &info
 	pendingUpdate.mu.Unlock()
 	a.Event.Emit(EventUpdateAvailable, info)
+	return info, nil
 }
 
-// PendingUpdate returns the release the last background check found, or nil.
+// PendingUpdate returns the last release a check found, or nil.
 // The frontend calls it on mount to catch a check that ran before it loaded.
 func (r *RolleService) PendingUpdate() *UpdateInfo {
 	pendingUpdate.mu.Lock()
@@ -236,17 +241,7 @@ func (r *RolleService) CheckForUpdates() (UpdateInfo, error) {
 		info.State = "disabled"
 		return info, nil
 	}
-	c, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	rel, err := r.app.Updater.Check(c)
-	info.State = string(r.app.Updater.State())
-	if err != nil {
-		return info, err
-	}
-	if rel != nil {
-		info.Available, info.Version, info.Notes = true, rel.Version, rel.Notes
-	}
-	return info, nil
+	return checkRelease(r.app)
 }
 
 // InstallUpdate downloads, verifies, and installs the latest release, then

@@ -260,7 +260,7 @@ export function Dashboard({ workspace }: { workspace: Workspace }) {
     });
   });
 
-  // A background check found a newer release. The footer offers it; the
+  // A check found a newer release, in the background or from Settings. The footer offers it; the
   // updater window opens on click. The first check runs at launch, so the
   // mount asks for a result the event may have delivered before this listened.
   // ?update=1 previews it in the browser.

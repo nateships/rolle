@@ -301,7 +301,7 @@ export function OpenURL(u: string): $CancellablePromise<void> {
 }
 
 /**
- * PendingUpdate returns the release the last background check found, or nil.
+ * PendingUpdate returns the last release a check found, or nil.
  * The frontend calls it on mount to catch a check that ran before it loaded.
  */
 export function PendingUpdate(): $CancellablePromise<$models.UpdateInfo | null> {
