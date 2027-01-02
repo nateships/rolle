@@ -1339,7 +1339,7 @@ func (s *Service) stale(sess *core.Session) bool {
 // LoginRequired reports whether err means the user has to sign in to the
 // provider again before the session can start or renew.
 func LoginRequired(err error) bool {
-	return errors.Is(err, aws.ErrSSOLoginRequired) || errors.Is(err, aws.ErrLoginRequired) || errors.Is(err, azure.ErrLoginRequired) || errors.Is(err, gcp.ErrNoADC)
+	return errors.Is(err, aws.ErrSSOLoginRequired) || errors.Is(err, aws.ErrLoginRequired) || errors.Is(err, azure.ErrLoginRequired) || errors.Is(err, gcp.ErrNoADC) || errors.Is(err, gcp.ErrLoginRequired)
 }
 
 // permanent reports whether a renewal error means the session cannot renew
@@ -1347,7 +1347,7 @@ func LoginRequired(err error) bool {
 func permanent(err error) bool {
 	return errors.Is(err, aws.ErrSSOLoginRequired) || errors.Is(err, aws.ErrLoginRequired) || errors.Is(err, azure.ErrLoginRequired) ||
 		errors.Is(err, ErrSessionInactive) || errors.Is(err, core.ErrNotFound) ||
-		errors.Is(err, aws.ErrNoAccessKey) || errors.Is(err, gcp.ErrNoADC)
+		errors.Is(err, aws.ErrNoAccessKey) || errors.Is(err, gcp.ErrNoADC) || errors.Is(err, gcp.ErrLoginRequired)
 }
 
 // renewable reports whether a session can refresh without user input.

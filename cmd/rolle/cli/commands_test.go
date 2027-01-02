@@ -633,6 +633,7 @@ func TestExitCodes(t *testing.T) {
 		aws.ErrSSOLoginRequired:               ExitLoginRequired,
 		azure.ErrLoginRequired:                ExitLoginRequired,
 		gcp.ErrNoADC:                          ExitLoginRequired,
+		gcp.ErrLoginRequired:                  ExitLoginRequired,
 		core.ErrNotFound:                      ExitNotFound,
 		fmt.Errorf("x: %w", core.ErrNotFound): ExitNotFound,
 	}
