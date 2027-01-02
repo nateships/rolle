@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.26.0](https://github.com/nateships/rolle/compare/v0.25.0...v0.26.0) (2027-01-02)
+
+
+### Features
+
+* **cli:** sign docker in to Amazon ECR with a session ([#654](https://github.com/nateships/rolle/issues/654)) ([cebba6d](https://github.com/nateships/rolle/commit/cebba6d608a11511ac77a27a6a852b7ba1f098ae))
+* **desktop:** connect kubectl and docker from a session's menu ([#655](https://github.com/nateships/rolle/issues/655)) ([35855c2](https://github.com/nateships/rolle/commit/35855c2175ee118509e9d5bdacce887db24e3ad4))
+
+
+### Bug Fixes
+
+* **desktop:** offer an update in the footer after a manual check ([#652](https://github.com/nateships/rolle/issues/652)) ([09b112c](https://github.com/nateships/rolle/commit/09b112c056be1ffedae4eb9c0b56bb2172054914))
+
 ## [0.25.0](https://github.com/nateships/rolle/compare/v0.24.0...v0.25.0) (2027-01-02)
 
 
