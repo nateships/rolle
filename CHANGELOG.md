@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.23.1](https://github.com/nateships/rolle/compare/v0.23.0...v0.23.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** update aws-sdk-go-v2 monorepo ([#640](https://github.com/nateships/rolle/issues/640)) ([50de463](https://github.com/nateships/rolle/commit/50de463872c1e4e0b55860d0291c0dd8f136d634))
+* **desktop:** turn off text correction in the search and name fields ([#642](https://github.com/nateships/rolle/issues/642)) ([6407a85](https://github.com/nateships/rolle/commit/6407a8599ef95800635bdf539a5d5236a316510c))
+* report an ended gcloud sign-in as sign-in needed and stop its sessions ([#646](https://github.com/nateships/rolle/issues/646)) ([76e73c9](https://github.com/nateships/rolle/commit/76e73c95547027b4f85506f04864729dafc3f827))
+
 ## [0.23.0](https://github.com/nateships/rolle/compare/v0.22.2...v0.23.0) (2027-01-01)
 
 
