@@ -92,7 +92,6 @@ Common messages with code `1`:
 
 - `session is not started`: start it. For an assume-role session, the message names the source session. Start that one first.
 - `both write AWS profile`: a role and its source need different profiles. Set one with `rolle session profile`.
-- `invalid_grant` on a Google Cloud session: the `gcloud` sign-in ended. Treat it as code `3`, even if the session still shows as `active`.
 - `MFA code required`: ask the user for a current code.
 - A message that suggests `rolle session fix-profile`: static keys or another tool hold the profile. The fix deletes those lines and rolle cannot restore them. Ask the user, or use another profile name.
 - A keychain or `dbus` error: your process cannot reach the OS keychain, often because of a sandbox. Ask the user to allow it or to run the command.

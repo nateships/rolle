@@ -9,6 +9,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"golang.org/x/oauth2"
 )
 
 // anonymousADC has no account field, so the identity needs a lookup.
@@ -68,6 +70,38 @@ func TestSourceTokenFailsWhenTheTokenEndpointIsUnreachable(t *testing.T) {
 	writeADC(t, path, userADC)
 	if _, err := SourceToken(cancelled()); err == nil || errors.Is(err, ErrNoADC) {
 		t.Fatalf("SourceToken = %v, want a network error", err)
+	}
+}
+
+func TestSourceTokenSeparatesAnEndedSignInFromAFault(t *testing.T) {
+	_, path := fakeHome(t)
+	writeADC(t, path, userADC)
+	cases := []struct {
+		name   string
+		status int
+		body   string
+		login  bool
+	}{
+		{"expired or revoked", http.StatusBadRequest, `{"error":"invalid_grant","error_description":"Token has been expired or revoked."}`, true},
+		{"reauthentication", http.StatusBadRequest, `{"error":"invalid_grant","error_description":"reauth related error (invalid_rapt)","error_subtype":"invalid_rapt"}`, true},
+		{"other refusal", http.StatusUnauthorized, `{"error":"invalid_client"}`, false},
+		{"service fault", http.StatusServiceUnavailable, "try later", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			client, _ := testClient(t, func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(tc.status)
+				_, _ = w.Write([]byte(tc.body))
+			})
+			_, err := SourceToken(context.WithValue(context.Background(), oauth2.HTTPClient, client))
+			if err == nil || errors.Is(err, ErrLoginRequired) != tc.login {
+				t.Fatalf("SourceToken = %v, want login required %v", err, tc.login)
+			}
+			if tc.login && !strings.Contains(err.Error(), LoginCommand) {
+				t.Fatalf("error %q does not name the sign-in command", err)
+			}
+		})
 	}
 }
 

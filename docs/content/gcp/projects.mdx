@@ -13,6 +13,8 @@ rolle start my-project
 eval "$(rolle env my-project)"
 ```
 
+A session renews while the `gcloud` sign-in is valid. When the sign-in expires or is revoked, the session stops. Run `gcloud auth application-default login` again, then start the session.
+
 The desktop app runs the `gcloud` sign-in. When `gcloud` is not installed, it shows the command to copy. Install the SDK with Homebrew, the official installer, or [mise](https://mise.jdx.dev) (`mise use -g gcloud`).
 
 To act as a service account, add an [impersonation session](/gcp/impersonation).

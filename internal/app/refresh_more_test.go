@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"golang.org/x/oauth2"
 
 	"github.com/nateships/rolle/internal/aws"
 	"github.com/nateships/rolle/internal/azure"
@@ -30,6 +33,7 @@ func TestLoginRequiredAndPermanentClassifyErrors(t *testing.T) {
 		{"sso login", fmt.Errorf("start: %w", aws.ErrSSOLoginRequired), true, true},
 		{"azure login", fmt.Errorf("%w: refused", azure.ErrLoginRequired), true, true},
 		{"gcp adc", gcp.ErrNoADC, true, true},
+		{"gcp login", fmt.Errorf("%w: refused", gcp.ErrLoginRequired), true, true},
 		{"source inactive", fmt.Errorf("src: %w", ErrSessionInactive), false, true},
 		{"integration gone", core.ErrNotFound, false, true},
 		{"key gone", aws.ErrNoAccessKey, false, true},
@@ -567,6 +571,50 @@ func TestAddGCPRecordsAccountBeforeDiscovery(t *testing.T) {
 	}
 	if _, _, err := s.AddGCP(ctx, "gcp"); err == nil || !strings.Contains(err.Error(), "already exists") {
 		t.Fatalf("duplicate alias = %v", err)
+	}
+}
+
+// tokenEndpoint answers every request with one status and body.
+type tokenEndpoint struct {
+	status int
+	body   string
+}
+
+func (e tokenEndpoint) RoundTrip(req *http.Request) (*http.Response, error) {
+	return &http.Response{
+		StatusCode: e.status, Status: http.StatusText(e.status), Request: req,
+		Header: http.Header{"Content-Type": {"application/json"}},
+		Body:   io.NopCloser(strings.NewReader(e.body)),
+	}, nil
+}
+
+func TestRefreshStopsAGCPSessionWhenTheSignInEnded(t *testing.T) {
+	home := fakeHome(t)
+	adc := filepath.Join(home, "adc.json")
+	writeFile(t, adc, `{"type":"authorized_user","client_id":"c","client_secret":"s","refresh_token":"r"}`)
+	t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", adc)
+	s := testService(t)
+	past := time.Now().Add(-time.Minute)
+	addSession(t, s, core.Session{ID: "g1", Name: "proj", Kind: core.KindGCP, Status: core.StatusActive, Expires: &past, GCP: &core.GCPSession{ProjectID: "p"}})
+	refresh := func(e tokenEndpoint) core.Session {
+		t.Helper()
+		ctx := context.WithValue(context.Background(), oauth2.HTTPClient, &http.Client{Transport: e})
+		w, err := s.RefreshContext(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sess, err := w.Session("g1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return *sess
+	}
+	// A fault at Google is not an ended sign-in. The next tick tries again.
+	if got := refresh(tokenEndpoint{http.StatusServiceUnavailable, "{}"}); got.Status != core.StatusActive {
+		t.Fatalf("after a service fault: %+v", got)
+	}
+	if got := refresh(tokenEndpoint{http.StatusBadRequest, `{"error":"invalid_grant"}`}); got.Status != core.StatusInactive || got.ExpiredAt == nil {
+		t.Fatalf("after an ended sign-in: %+v", got)
 	}
 }
 

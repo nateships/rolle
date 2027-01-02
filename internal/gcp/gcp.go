@@ -25,6 +25,10 @@ import (
 // ErrNoADC is returned when gcloud has not created Application Default Credentials.
 var ErrNoADC = errors.New("gcp: no application default credentials; run `gcloud auth application-default login`")
 
+// ErrLoginRequired is returned when Google refuses the gcloud sign-in: it
+// expired, was revoked, or needs a new authentication.
+var ErrLoginRequired = errors.New("gcp: the gcloud sign-in has ended; run `gcloud auth application-default login`")
+
 // LoginCommand is what the user runs to create Application Default Credentials.
 const LoginCommand = "gcloud auth application-default login"
 
@@ -159,7 +163,8 @@ func userEmail(ctx context.Context, path string, adcData []byte) (string, error)
 	return info.Email, nil
 }
 
-// SourceToken returns an access token for the signed-in user.
+// SourceToken returns an access token for the signed-in user. ErrNoADC and
+// ErrLoginRequired mean that only a new gcloud sign-in can help.
 func SourceToken(ctx context.Context) (*oauth2.Token, error) {
 	path, data, err := readADC()
 	if err != nil {
@@ -169,7 +174,15 @@ func SourceToken(ctx context.Context) (*oauth2.Token, error) {
 	if err != nil {
 		return nil, err
 	}
-	return ts.Token()
+	tok, err := ts.Token()
+	// invalid_grant is Google's answer for a refresh token that expired or was
+	// revoked, and for an organization that asks for a new authentication.
+	// Any other failure can pass, so the next renewal tries again.
+	var refused *oauth2.RetrieveError
+	if errors.As(err, &refused) && refused.ErrorCode == "invalid_grant" {
+		return nil, fmt.Errorf("%w: %v", ErrLoginRequired, err)
+	}
+	return tok, err
 }
 
 // Project is a GCP project visible to the user.
