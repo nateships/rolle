@@ -81,6 +81,13 @@ export function AddTag(tag: core$0.Tag): $CancellablePromise<void> {
 }
 
 /**
+ * AgentSkills reports the folders that coding agents read skills from.
+ */
+export function AgentSkills(): $CancellablePromise<$models.AgentSkill[] | null> {
+    return $Call.ByID(1270437854);
+}
+
+/**
  * AzureLogin opens the browser sign-in, then discovers subscriptions.
  */
 export function AzureLogin(ref: string): $CancellablePromise<core$0.Session[] | null> {
@@ -218,6 +225,13 @@ export function Info(): $CancellablePromise<$models.AppInfo> {
 }
 
 /**
+ * InstallAgentSkills writes the rolle skill to the folders with these IDs.
+ */
+export function InstallAgentSkills(ids: string[] | null): $CancellablePromise<void> {
+    return $Call.ByID(2349966329, ids);
+}
+
+/**
  * InstallCLI puts the command on the PATH. macOS links the bundle's helper
  * into /usr/local/bin and asks for an administrator password once when the
  * directory refuses. Windows and Linux write the embedded command to a user
@@ -306,6 +320,13 @@ export function ProfileShadow(name: string): $CancellablePromise<string> {
  */
 export function Relaunch(demo: boolean): $CancellablePromise<void> {
     return $Call.ByID(3931302737, demo);
+}
+
+/**
+ * RemoveAgentSkill deletes the skill that InstallAgentSkills wrote.
+ */
+export function RemoveAgentSkill(id: string): $CancellablePromise<void> {
+    return $Call.ByID(4051849277, id);
 }
 
 /**

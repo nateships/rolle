@@ -8,6 +8,7 @@ export {
 
 export type {
     AWSLoginInput,
+    AgentSkill,
     AppInfo,
     CLIStatus,
     DeviceLogin,

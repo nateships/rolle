@@ -22,6 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { RegionSelect } from "@/components/RegionSelect";
+import { AgentSetup } from "@/components/AgentSetup";
 import { CommandLineInstall } from "@/components/CommandLine";
 import { useInstallUpdate, WhatsNewLink } from "@/components/InstallUpdate";
 import { api, errorMessage, type AppInfo, type Settings, type UpdateInfo } from "@/lib/api";
@@ -305,6 +306,9 @@ export function SettingsDialog({ open, tab, onClose }: { open: boolean; tab?: st
               </Row>
               <Row label="Command line" hint="The rolle command ships inside the app. Link it into /usr/local/bin.">
                 <CommandLineInstall compact />
+              </Row>
+              <Row label="Coding agents" hint="Teach Claude Code, Codex, Cursor, and others to use rolle.">
+                <AgentSetup />
               </Row>
             </TabsContent>
 

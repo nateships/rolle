@@ -166,6 +166,25 @@ const creds: Credentials = {
 } as Credentials;
 
 let cliInstalled = new URLSearchParams(location.search).get("cli") === "installed";
+// The agent skill. ?agents=none previews a computer without agents, and
+// ?agents=external or ?agents=edited a Claude Code skill that rolle leaves alone.
+const agentsMode = new URLSearchParams(location.search).get("agents");
+const agentFolders = [
+  {
+    id: "claude",
+    agents: ["Claude Code"],
+    found: agentsMode === "none" ? [] : ["Claude Code"],
+    path: "~/.claude/skills/rolle/SKILL.md",
+    state: agentsMode === "external" || agentsMode === "edited" ? agentsMode : "",
+  },
+  {
+    id: "shared",
+    agents: ["Codex", "Cursor", "Gemini CLI", "GitHub Copilot", "OpenCode"],
+    found: agentsMode === "none" ? [] : ["Codex", "Cursor"],
+    path: "~/.agents/skills/rolle/SKILL.md",
+    state: "",
+  },
+];
 
 export const mockApi = {
   Workspace: async () => structuredClone(state),
@@ -644,6 +663,15 @@ export const mockApi = {
   UninstallCLI: async () => {
     await wait(300);
     cliInstalled = false;
+  },
+  AgentSkills: async () => agentFolders.map((f) => ({ ...f })),
+  InstallAgentSkills: async (ids: string[]) => {
+    await wait(300);
+    for (const f of agentFolders) if (ids.includes(f.id)) f.state = "installed";
+  },
+  RemoveAgentSkill: async (ref: string) => {
+    await wait(300);
+    for (const f of agentFolders) if (f.id === ref) f.state = "";
   },
   PendingUpdate: async () => {
     const avail = new URLSearchParams(location.search).get("update") === "1";

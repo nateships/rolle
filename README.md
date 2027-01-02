@@ -52,7 +52,7 @@ aws sts get-caller-identity --profile default
 
 `--json` and stable exit codes support scripts. See the [CLI reference](https://rolle.nateships.dev/docs/cli) and [Agents and scripts](https://rolle.nateships.dev/docs/agents).
 
-To teach a coding agent to use rolle, install the [agent skill](skills/rolle/SKILL.md): `npx skills add nateships/rolle --global`.
+To teach a coding agent to use rolle, choose **Settings → General → Set up agents** in the app, or install the [agent skill](skills/rolle/SKILL.md) with `npx skills add nateships/rolle --global`.
 
 ## Support
 

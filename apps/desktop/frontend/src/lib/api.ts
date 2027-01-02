@@ -50,6 +50,7 @@ export type {
   Tag,
 } from "../../bindings/github.com/nateships/rolle/internal/core";
 export type {
+  AgentSkill,
   AppInfo,
   CLIStatus,
   DeviceLogin,

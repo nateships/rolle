@@ -9,7 +9,16 @@ import { cn } from "@/lib/utils";
  * Status and install control for the rolle command that ships inside the app.
  * Renders nothing where the command cannot be linked (dev builds, other OSes).
  */
-export function CommandLineInstall({ compact = false, className }: { compact?: boolean; className?: string }) {
+export function CommandLineInstall({
+  compact = false,
+  prompt,
+  className,
+}: {
+  compact?: boolean;
+  /** Says why the command is needed. With it, one line shows, and only while the command is missing or outdated. */
+  prompt?: string;
+  className?: string;
+}) {
   const [status, setStatus] = useState<CLIStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const refresh = () =>
@@ -42,8 +51,32 @@ export function CommandLineInstall({ compact = false, className }: { compact?: b
   const external = status.reason === "external";
   const actionLabel = outdated ? "Update command" : "Install command";
 
+  const ready = status.installed && !outdated;
+  const installButton = (
+    <Button
+      size="sm"
+      variant="secondary"
+      className={cn("gap-1.5", className)}
+      onClick={install}
+      disabled={busy || status.reason === "move"}
+    >
+      {busy ? <Loader2 className="size-3.5 animate-spin" /> : <TerminalSquare className="size-3.5" />} {actionLabel}
+    </Button>
+  );
+
+  if (prompt) {
+    return ready ? null : (
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-xs text-muted-foreground">
+          {status.reason === "move" ? "Move rolle to Applications first." : status.note || prompt}
+        </p>
+        {installButton}
+      </div>
+    );
+  }
+
   if (compact) {
-    return status.installed && !outdated ? (
+    return ready ? (
       <div className={cn("flex items-center gap-2 text-xs", className)}>
         <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
           <Check className="size-3.5" /> Installed
@@ -55,15 +88,7 @@ export function CommandLineInstall({ compact = false, className }: { compact?: b
         )}
       </div>
     ) : (
-      <Button
-        size="sm"
-        variant="secondary"
-        className={cn("gap-1.5", className)}
-        onClick={install}
-        disabled={busy || status.reason === "move"}
-      >
-        {busy ? <Loader2 className="size-3.5 animate-spin" /> : <TerminalSquare className="size-3.5" />} {actionLabel}
-      </Button>
+      installButton
     );
   }
 

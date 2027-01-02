@@ -49,20 +49,24 @@ Integrations report `signedIn`, and for AWS the token `expires`. No shape carrie
 
 ## Agent skill
 
-The repository has an [agent skill](https://github.com/nateships/rolle/blob/main/skills/rolle/SKILL.md) that teaches an agent to pick a session, start it, keep it alive, and ask you when a sign-in is needed. Agents that support [Agent Skills](https://agentskills.io) load it when a task needs cloud access. Install it for your user:
+The repository has an [agent skill](https://github.com/nateships/rolle/blob/main/skills/rolle/SKILL.md) that teaches an agent to pick a session, start it, keep it alive, and ask you when a sign-in is needed. Agents that support [Agent Skills](https://agentskills.io) load it when a task needs cloud access.
+
+In the desktop app, choose **Settings → General → Set up agents**. It checks the agents it finds and writes nothing until you choose **Set up**. Claude Code reads its own folder. The others share one, so they are one choice:
+
+| Agents | File |
+| --- | --- |
+| Claude Code | `~/.claude/skills/rolle/SKILL.md` |
+| Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode | `~/.agents/skills/rolle/SKILL.md` |
+
+The file comes with the app and needs no download. rolle updates it with each new version, and **Remove** deletes it. A `.rolle` file next to it marks the copy as rolle's. rolle does not update or remove a copy that you edited or installed another way. If you uninstall rolle, remove the skill first.
+
+For other agents, use `skills`:
 
 ```sh
 npx skills add nateships/rolle --global
 ```
 
 The command asks which agents to install for. `skills` is a [third-party tool from Vercel](https://github.com/vercel-labs/skills), not part of rolle. It sends its own anonymous usage telemetry to its makers, not to rolle. Set `DISABLE_TELEMETRY=1` to turn that off. rolle and the skill file have no telemetry.
-
-To install without that tool, copy the file. For Claude Code:
-
-```sh
-mkdir -p ~/.claude/skills/rolle
-curl -fsSL https://raw.githubusercontent.com/nateships/rolle/main/skills/rolle/SKILL.md -o ~/.claude/skills/rolle/SKILL.md
-```
 
 ## Agent instructions
 
