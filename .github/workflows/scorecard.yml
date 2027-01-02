@@ -10,11 +10,17 @@ on:
     - cron: "30 6 * * 1"
   workflow_dispatch:
 
-permissions: read-all
+permissions: {}
+
+# A new push replaces the run in progress.
+concurrency:
+  group: scorecard
+  cancel-in-progress: true
 
 jobs:
   analysis:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       security-events: write
       id-token: write

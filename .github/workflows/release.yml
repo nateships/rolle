@@ -12,6 +12,12 @@ on:
 
 permissions: {}
 
+# Runs of the same tag wait for each other. Each tag has its own group: GitHub
+# keeps one waiting run per group, and a shared group could drop a release.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 # Each job that needs the version strips the v prefix from the tag itself:
 # tag v1.2.3 becomes VERSION=1.2.3 for ldflags, packaging, and the manifest.
 #
@@ -31,6 +37,7 @@ jobs:
       matrix:
         os: [macos-latest, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
     permissions:
       contents: read
     steps:
@@ -145,6 +152,7 @@ jobs:
   manifest:
     needs: desktop
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -247,6 +255,7 @@ jobs:
   publish:
     needs: manifest
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
       # cosign signs checksums.txt with the workflow's OIDC identity, and the
@@ -307,6 +316,7 @@ jobs:
     # the build jobs and bumps the tap for the version given.
     if: ${{ !cancelled() && !contains(github.ref_name, '-') && (github.event_name == 'workflow_dispatch' || needs.publish.result == 'success') }}
     runs-on: macos-latest
+    timeout-minutes: 15
     permissions: {}
     steps:
       - name: Pick the version from the tag or the input

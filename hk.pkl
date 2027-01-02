@@ -80,14 +80,9 @@ steps {
     check { command = new Command { argv = List("tsc", "--noEmit") } }
   }
 
-  // The correctness of the workflows; shellcheck checks the run: blocks.
-  ["actionlint"] = Builtins.actionlint
-  // The security of the workflows. Offline: the audits are static and need
-  // no token.
-  ["zizmor"] {
-    glob = Regex(#"^\.github/workflows/.*\.ya?ml$"#)
-    check = "zizmor --offline {{files}}"
-  }
+  // The correctness, the security and the policy of the workflows. Offline:
+  // the online checks are off by default.
+  ["arbitre"] = Builtins.arbitre
 
   // Spell check, report only: fix the source. _typos.toml has the allowlist
   // and the excludes; --force-exclude applies them to named files. It also
