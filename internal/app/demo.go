@@ -1,12 +1,17 @@
 package app
 
 import (
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"time"
 
 	"github.com/nateships/rolle/internal/core"
 	"github.com/nateships/rolle/internal/credcache"
+	"github.com/nateships/rolle/internal/docker"
+	"github.com/nateships/rolle/internal/kube"
 	"github.com/nateships/rolle/internal/secrets"
 	"github.com/nateships/rolle/internal/workspace"
 )
@@ -30,7 +35,19 @@ func Demo() (*Service, error) {
 		Secrets:       &secrets.Memory{},
 		// A short skew keeps the session that expires soon out of renewal,
 		// which has no portal to talk to, until it really ends.
-		Cache: &credcache.Cache{Store: &secrets.Memory{}, Dir: filepath.Join(dir, "credentials"), Skew: time.Second},
+		Cache:            &credcache.Cache{Store: &secrets.Memory{}, Dir: filepath.Join(dir, "credentials"), Skew: time.Second},
+		DockerConfigPath: filepath.Join(dir, "docker.json"),
+		KubeConfigPath:   filepath.Join(dir, "kubeconfig"),
+		// A stand-in for the rolle command, so the helper lands in dir.
+		DockerHelper: docker.Helper{LookPath: func(file string) (string, error) { return exec.LookPath(filepath.Join(dir, file)) }},
+		demo:         true,
+	}
+	command := "rolle"
+	if runtime.GOOS == "windows" {
+		command += ".exe"
+	}
+	if err := os.WriteFile(filepath.Join(dir, command), nil, 0o700); err != nil {
+		return nil, err
 	}
 	w, active := demoWorkspace()
 	if err := workspace.Save(s.WorkspacePath, w); err != nil {
@@ -91,4 +108,33 @@ func demoWorkspace() (*core.Workspace, []core.Session) {
 		}
 	}
 	return w, active
+}
+
+// demoClusters are the fictional clusters that a session reaches.
+func demoClusters(sess *core.Session, region string) []kube.Cluster {
+	cluster := func(name, location string) kube.Cluster {
+		return kube.Cluster{Name: name, Location: location, Region: location, Cloud: sess.Kind.Cloud(), Endpoint: fmt.Sprintf("https://%s.%s.k8s.example", name, location)}
+	}
+	switch sess.Kind.Cloud() {
+	case core.CloudAzure:
+		return []kube.Cluster{cluster("contoso-web", "westeurope")}
+	case core.CloudGCP:
+		return []kube.Cluster{cluster("data-jobs", "us-central1")}
+	}
+	if region == "" {
+		region = sess.Region
+	}
+	if region != "us-east-1" {
+		return nil
+	}
+	return []kube.Cluster{cluster("web-prod", region), cluster("batch-jobs", region)}
+}
+
+// demoRegistry is the fictional registry of the account of sess.
+func demoRegistry(sess *core.Session, region string) string {
+	account := sess.AWS.AccountID
+	if account == "" {
+		account = "123456789012"
+	}
+	return account + ".dkr.ecr." + region + ".amazonaws.com"
 }

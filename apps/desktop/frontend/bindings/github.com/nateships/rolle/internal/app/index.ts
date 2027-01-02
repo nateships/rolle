@@ -4,8 +4,10 @@
 export type {
     AddAssumeRoleInput,
     AddGCPImpersonationInput,
+    ClusterLink,
     ForeignProfile,
     ImportResult,
     LeappImportResult,
+    RegistryLink,
     StaticKeys
 } from "./models.js";

@@ -8,6 +8,7 @@ import {
   type Workspace as CoreWorkspace,
   type Tag,
 } from "../../bindings/github.com/nateships/rolle/internal/core";
+import type { ClusterLink } from "../../bindings/github.com/nateships/rolle/internal/app";
 type Workspace = Omit<CoreWorkspace, "sessions" | "integrations"> & {
   sessions: Session[];
   integrations: Integration[];
@@ -186,7 +187,72 @@ const agentFolders = [
   },
 ];
 
+// Clusters and registries. ?tools=none previews an account without clusters,
+// ?tools=denied a role that cannot list them, and ?tools=slow the loading state.
+const toolsMode = new URLSearchParams(location.search).get("tools");
+const mockClusters: Record<string, ClusterLink[]> = {
+  aws: [
+    { name: "web-prod", location: "us-east-1", endpoint: "https://web-prod", context: "web-prod", current: true },
+    { name: "batch-jobs", location: "us-east-1", endpoint: "https://batch-jobs" },
+  ],
+  azure: [{ name: "contoso-web", location: "westeurope", endpoint: "https://contoso-web" }],
+  gcp: [{ name: "data-jobs", location: "us-central1", endpoint: "https://data-jobs" }],
+};
+const registries: Record<string, string> = {};
+const allClusters = () => Object.values(mockClusters).flat();
+const sessionCloud = (ref: string) => {
+  const kind = state.sessions.find((s) => s.id === ref)?.kind ?? "";
+  return kind === "azure" || kind === "gcp" ? kind : "aws";
+};
+async function toolsWait(action: string) {
+  await wait(toolsMode === "slow" ? 1e6 : 500);
+  if (toolsMode === "denied") {
+    throw new Error(
+      `operation error: ${action}, https response error StatusCode: 403, AccessDeniedException: User is not authorized to perform: ${action}`,
+    );
+  }
+}
+
 export const mockApi = {
+  SessionClusters: async (ref: string, region: string) => {
+    await toolsWait("eks:ListClusters");
+    const cloud = sessionCloud(ref);
+    if (toolsMode === "none" || (cloud === "aws" && region !== "us-east-1")) return [];
+    return structuredClone(mockClusters[cloud]);
+  },
+  AddCluster: async (_ref: string, _region: string, endpoint: string) => {
+    await wait(300);
+    const c = allClusters().find((x) => x.endpoint === endpoint)!;
+    c.context = c.name;
+    return c.name;
+  },
+  RemoveCluster: async (context: string) => {
+    await wait(300);
+    for (const c of allClusters()) if (c.context === context) Object.assign(c, { context: "", current: false });
+  },
+  UseCluster: async (context: string) => {
+    for (const c of allClusters()) c.current = c.context === context;
+  },
+  SessionRegistry: async (ref: string, region: string) => {
+    await toolsWait("ecr:GetAuthorizationToken");
+    const account = state.sessions.find((s) => s.id === ref)?.aws?.accountId ?? "123456789012";
+    return `${account}.dkr.ecr.${region}.amazonaws.com`;
+  },
+  Registries: async () =>
+    Object.entries(registries).map(([host, sessionId]) => ({
+      host,
+      sessionId,
+      session: state.sessions.find((s) => s.id === sessionId)?.name ?? "",
+      ready: true,
+    })),
+  AddRegistry: async (ref: string, host: string) => {
+    await wait(300);
+    registries[host] = ref;
+  },
+  RemoveRegistry: async (host: string) => {
+    await wait(300);
+    delete registries[host];
+  },
   Workspace: async () => structuredClone(state),
   CompleteOnboarding: async () => {
     state.onboarded = true;

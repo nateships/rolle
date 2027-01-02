@@ -57,6 +57,7 @@ export type {
   OwnershipOffer,
   UpdateInfo,
 } from "../../bindings/github.com/nateships/rolle/apps/desktop";
+export type { ClusterLink, RegistryLink } from "../../bindings/github.com/nateships/rolle/internal/app";
 export type { Folder as AgentSkill } from "../../bindings/github.com/nateships/rolle/internal/agentskill";
 export { Kind, Status, Cloud } from "../../bindings/github.com/nateships/rolle/internal/core";
 

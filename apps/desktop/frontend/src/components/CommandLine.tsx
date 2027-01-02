@@ -18,10 +18,10 @@ export function SetupRow({ label, hint, children }: { label: string; hint: React
   );
 }
 
-export function InstalledMark() {
+export function InstalledMark({ label = "Installed" }: { label?: string }) {
   return (
     <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
-      <Check className="size-3.5" /> Installed
+      <Check className="size-3.5" /> {label}
     </span>
   );
 }
@@ -33,23 +33,30 @@ export function InstalledMark() {
 export function CommandLineInstall({
   compact = false,
   row = false,
+  hint = "Your agents use it to start sessions.",
   className,
 }: {
   compact?: boolean;
-  /** A row of the agent setup list. */
+  /** A row of a setup list. Not shown if the command was ready when the list opened. */
   row?: boolean;
+  /** What the command is for, in a row. */
+  hint?: string;
   className?: string;
 }) {
   const [status, setStatus] = useState<CLIStatus | null>(null);
+  const [readyAtOpen, setReadyAtOpen] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const refresh = () =>
     void api
       .CLIStatus()
-      .then(setStatus)
+      .then((s) => {
+        setStatus(s);
+        setReadyAtOpen((was) => was ?? (s.installed && s.reason !== "outdated"));
+      })
       .catch((e) => toast.error(errorMessage(e)));
   useEffect(refresh, []);
 
-  if (!status || status.reason === "unsupported") return null;
+  if (!status || status.reason === "unsupported" || (row && readyAtOpen)) return null;
 
   async function run(action: () => Promise<unknown>, done: string) {
     setBusy(true);
@@ -89,11 +96,7 @@ export function CommandLineInstall({
     return (
       <SetupRow
         label="rolle command"
-        hint={
-          status.reason === "move"
-            ? "Move rolle to Applications first."
-            : status.note || "Your agents use it to start sessions."
-        }
+        hint={status.reason === "move" ? "Move rolle to Applications first." : status.note || hint}
       >
         {ready ? (
           <InstalledMark />

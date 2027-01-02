@@ -56,6 +56,14 @@ export function AddAzure(alias: string, tenantID: string): $CancellablePromise<c
 }
 
 /**
+ * AddCluster writes a kubectl context for the cluster at endpoint that signs
+ * in with the session, and returns the name of the context.
+ */
+export function AddCluster(ref: string, region: string, endpoint: string): $CancellablePromise<string> {
+    return $Call.ByID(1443102828, ref, region, endpoint);
+}
+
+/**
  * AddGCP registers gcloud credentials and discovers projects.
  */
 export function AddGCP(alias: string): $CancellablePromise<core$0.Session[] | null> {
@@ -74,6 +82,13 @@ export function AddGCPImpersonation($in: app$0.AddGCPImpersonationInput): $Cance
  */
 export function AddIAMUser($in: $models.IAMUserInput): $CancellablePromise<core$0.Session> {
     return $Call.ByID(3912635692, $in);
+}
+
+/**
+ * AddRegistry makes Docker sign in to a registry with the session.
+ */
+export function AddRegistry(ref: string, host: string): $CancellablePromise<void> {
+    return $Call.ByID(177124801, ref, host);
 }
 
 /**
@@ -319,6 +334,14 @@ export function ProfileShadow(name: string): $CancellablePromise<string> {
 }
 
 /**
+ * Registries lists the container registries that Docker signs in to through
+ * rolle.
+ */
+export function Registries(): $CancellablePromise<app$0.RegistryLink[] | null> {
+    return $Call.ByID(1079017980);
+}
+
+/**
  * Relaunch starts a second copy of this app, on fictional data when demo is
  * true and on the real workspace otherwise, then quits this one. Dev builds only.
  */
@@ -334,6 +357,13 @@ export function RemoveAgentSkill(id: string): $CancellablePromise<void> {
 }
 
 /**
+ * RemoveCluster deletes a kubectl context that rolle wrote.
+ */
+export function RemoveCluster(context: string): $CancellablePromise<void> {
+    return $Call.ByID(3726138411, context);
+}
+
+/**
  * RemoveForeignKeys deletes the settings of another tool from one profile of
  * ~/.aws/config, so a session can start onto the profile.
  */
@@ -346,6 +376,13 @@ export function RemoveForeignKeys(name: string): $CancellablePromise<void> {
  */
 export function RemoveIntegration(ref: string): $CancellablePromise<void> {
     return $Call.ByID(2699167779, ref);
+}
+
+/**
+ * RemoveRegistry stops Docker from signing in to a registry through rolle.
+ */
+export function RemoveRegistry(host: string): $CancellablePromise<void> {
+    return $Call.ByID(684030548, host);
 }
 
 /**
@@ -404,6 +441,23 @@ export function Reset(): $CancellablePromise<void> {
  */
 export function SSOLogout(ref: string): $CancellablePromise<void> {
     return $Call.ByID(816108696, ref);
+}
+
+/**
+ * SessionClusters lists the Kubernetes clusters an active session reaches,
+ * with the kubectl context of each. region applies to AWS; empty means the
+ * session region.
+ */
+export function SessionClusters(ref: string, region: string): $CancellablePromise<app$0.ClusterLink[] | null> {
+    return $Call.ByID(1701777406, ref, region);
+}
+
+/**
+ * SessionRegistry returns the host of the Amazon ECR registry of an active AWS
+ * session. An empty region means the session region.
+ */
+export function SessionRegistry(ref: string, region: string): $CancellablePromise<string> {
+    return $Call.ByID(3941588298, ref, region);
 }
 
 /**
@@ -580,6 +634,13 @@ export function UpdateTag(name: string, tag: core$0.Tag): $CancellablePromise<vo
  */
 export function UpdatesManaged(): $CancellablePromise<boolean> {
     return $Call.ByID(2969561620);
+}
+
+/**
+ * UseCluster makes a kubectl context the current one.
+ */
+export function UseCluster(context: string): $CancellablePromise<void> {
+    return $Call.ByID(1299643840, context);
 }
 
 /**

@@ -31,6 +31,26 @@ export interface AddGCPImpersonationInput {
 }
 
 /**
+ * ClusterLink is a cluster that a session reaches, and the kubectl context
+ * that signs in to it with the session.
+ */
+export interface ClusterLink {
+    "name": string;
+    "location": string;
+    "endpoint": string;
+
+    /**
+     * Context is empty when the kubeconfig has no context for the session.
+     */
+    "context"?: string;
+
+    /**
+     * Current is true when kubectl uses the context by default.
+     */
+    "current"?: boolean;
+}
+
+/**
  * ForeignProfile describes the settings of another tool in one profile of
  * the AWS config file.
  */
@@ -70,6 +90,28 @@ export interface LeappImportResult {
      * Skipped lists the sessions the import did not recreate, and the reason.
      */
     "skipped": string[] | null;
+}
+
+/**
+ * RegistryLink is a container registry that Docker signs in to through rolle.
+ */
+export interface RegistryLink {
+    "host": string;
+
+    /**
+     * SessionID is empty when rolle has no session for the registry.
+     */
+    "sessionId"?: string;
+
+    /**
+     * Session is the name of the session. It is empty when the session is gone.
+     */
+    "session"?: string;
+
+    /**
+     * Ready is false when the Docker config does not use rolle for the host.
+     */
+    "ready": boolean;
 }
 
 /**
