@@ -5,16 +5,22 @@ import { CommandLineInstall, InstalledMark, SetupRow } from "@/components/Comman
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api, errorMessage, type AgentSkill } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 // Monospace letters look larger than the text around them, so they are a step smaller.
 const CODE = "rounded bg-muted px-1 py-px font-mono text-[10px]";
 
 /** The button that opens the dialog for the agent skill. */
-export function AgentSetup({ onClose }: { onClose?: () => void }) {
+export function AgentSetup({ primary, onClose }: { primary?: boolean; onClose?: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="sm" variant="secondary" className="gap-1.5" onClick={() => setOpen(true)}>
+      <Button
+        size="sm"
+        variant={primary ? "default" : "secondary"}
+        className="shrink-0 gap-1.5"
+        onClick={() => setOpen(true)}
+      >
         <Bot className="size-3.5" /> Set up agents
       </Button>
       <Dialog
@@ -35,6 +41,54 @@ export function AgentSetup({ onClose }: { onClose?: () => void }) {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/**
+ * Offers the agent skill during onboarding. It renders nothing unless an agent
+ * on this computer lacks the skill. Once shown it stays, and reads Installed
+ * when every agent has the skill.
+ */
+export function AgentSetupCard({ className, onClose }: { className?: string; onClose?: () => void }) {
+  const [missing, setMissing] = useState<string[] | null>(null);
+  const [shown, setShown] = useState(false);
+  const refresh = () =>
+    void api
+      .AgentSkills()
+      .then((all) => {
+        const names = (all ?? []).filter((f) => !f.state).flatMap((f) => f.found ?? []);
+        setMissing(names);
+        if (names.length) setShown(true);
+      })
+      // The card is optional, and Settings reports the same error.
+      .catch(() => {});
+  useEffect(refresh, []);
+
+  if (!shown || !missing) return null;
+
+  return (
+    <div className={cn("flex w-full items-center gap-4 rounded-xl border bg-card p-4 text-left", className)}>
+      <div className="shrink-0 rounded-lg bg-muted p-2.5">
+        <Bot className="size-5" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium">Use rolle from your coding agents</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {missing.length ? `Found ${missing.join(", ")}.` : "Your agents know how to use rolle."}
+        </p>
+      </div>
+      {missing.length ? (
+        <AgentSetup
+          primary
+          onClose={() => {
+            refresh();
+            onClose?.();
+          }}
+        />
+      ) : (
+        <InstalledMark />
+      )}
+    </div>
   );
 }
 

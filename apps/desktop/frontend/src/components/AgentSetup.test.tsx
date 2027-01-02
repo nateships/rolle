@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AgentSetup } from "@/components/AgentSetup";
+import { AgentSetup, AgentSetupCard } from "@/components/AgentSetup";
 import { api, type AgentSkill } from "@/lib/api";
 
 const claude: AgentSkill = {
@@ -89,5 +89,38 @@ describe("AgentSetup", () => {
     await user.click(button);
     await waitFor(() => expect(error).toHaveBeenCalledWith("permission denied"));
     await waitFor(() => expect(button).toBeEnabled());
+  });
+});
+
+describe("AgentSetupCard", () => {
+  it("names the agents without the skill and reads Installed once they have it", async () => {
+    const onClose = vi.fn();
+    const spy = vi.spyOn(api, "AgentSkills").mockResolvedValue([claude, shared]);
+    vi.spyOn(api, "InstallAgentSkills").mockResolvedValue();
+    const user = userEvent.setup();
+    render(<AgentSetupCard onClose={onClose} />);
+    expect(await screen.findByText("Found Claude Code.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Set up agents" }));
+    const install = await screen.findByRole("button", { name: "Install for Claude Code" });
+    spy.mockResolvedValue([{ ...claude, state: "installed" }, shared]);
+    await user.click(install);
+    await screen.findByRole("button", { name: "Remove from Claude Code" });
+    await user.keyboard("{Escape}");
+
+    expect(await screen.findByText("Your agents know how to use rolle.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Set up agents" })).not.toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["no agent is found", [{ ...claude, found: [] }, shared]],
+    ["every agent has the skill", [{ ...claude, state: "installed" }, shared]],
+  ])("shows nothing when %s", async (_, skills) => {
+    const spy = vi.spyOn(api, "AgentSkills").mockResolvedValue(skills);
+    const { container } = render(<AgentSetupCard />);
+    await waitFor(() => expect(spy).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(container).toBeEmptyDOMElement();
   });
 });

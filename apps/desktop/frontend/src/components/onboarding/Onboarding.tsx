@@ -19,6 +19,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AgentSetupCard } from "@/components/AgentSetup";
 import { CommandLineInstall } from "@/components/CommandLine";
 import { StaticKeysCard } from "@/components/StaticKeys";
 import { RemoveKeysDialog, type RemoveKeysTarget } from "@/components/dialogs/RemoveKeysDialog";
@@ -864,6 +865,8 @@ export function Onboarding({ workspace }: { workspace: Workspace }) {
 }
 
 function Done({ count, onFinish }: { count: number; onFinish: () => void }) {
+  // The agent dialog can install the command too, so its card reads the status again.
+  const [cliCheck, setCliCheck] = useState(0);
   useEffect(() => {
     const t = setTimeout(() => celebrate("small"), 900);
     return () => clearTimeout(t);
@@ -886,7 +889,8 @@ function Done({ count, onFinish }: { count: number; onFinish: () => void }) {
           ? `${count} session${count === 1 ? "" : "s"} ready to start from the dashboard.`
           : "Your workspace is ready. Add clouds and sessions from the dashboard."}
       </p>
-      <CommandLineInstall className="mt-6" />
+      <CommandLineInstall key={cliCheck} className="mt-6" />
+      <AgentSetupCard className="mt-3" onClose={() => setCliCheck((n) => n + 1)} />
       <StaticKeysCard className="mt-6 w-full" />
       <Button size="lg" className="mt-8 gap-2" onClick={onFinish}>
         Open dashboard <ArrowRight className="size-4" />
