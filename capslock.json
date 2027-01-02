@@ -18,6 +18,13 @@
       "capability": "CAPABILITY_FILES",
       "capabilityName": "FILES",
       "capabilityType": "CAPABILITY_TYPE_TRANSITIVE",
+      "packageDir": "github.com/nateships/rolle/internal/agentskill",
+      "packageName": "agentskill"
+    },
+    {
+      "capability": "CAPABILITY_FILES",
+      "capabilityName": "FILES",
+      "capabilityType": "CAPABILITY_TYPE_TRANSITIVE",
       "packageDir": "github.com/nateships/rolle/internal/app",
       "packageName": "app"
     },
@@ -318,6 +325,13 @@
     {
       "capability": "CAPABILITY_READ_SYSTEM_STATE",
       "capabilityName": "READ_SYSTEM_STATE",
+      "capabilityType": "CAPABILITY_TYPE_DIRECT",
+      "packageDir": "github.com/nateships/rolle/internal/agentskill",
+      "packageName": "agentskill"
+    },
+    {
+      "capability": "CAPABILITY_READ_SYSTEM_STATE",
+      "capabilityName": "READ_SYSTEM_STATE",
       "capabilityType": "CAPABILITY_TYPE_TRANSITIVE",
       "packageDir": "github.com/nateships/rolle/internal/app",
       "packageName": "app"
@@ -564,6 +578,13 @@
       "capability": "CAPABILITY_UNANALYZED",
       "capabilityName": "UNANALYZED",
       "capabilityType": "CAPABILITY_TYPE_DIRECT",
+      "packageDir": "github.com/nateships/rolle/internal/agentskill",
+      "packageName": "agentskill"
+    },
+    {
+      "capability": "CAPABILITY_UNANALYZED",
+      "capabilityName": "UNANALYZED",
+      "capabilityType": "CAPABILITY_TYPE_DIRECT",
       "packageDir": "github.com/nateships/rolle/internal/app",
       "packageName": "app"
     },
@@ -626,7 +647,7 @@
     {
       "capability": "CAPABILITY_UNANALYZED",
       "capabilityName": "UNANALYZED",
-      "capabilityType": "CAPABILITY_TYPE_TRANSITIVE",
+      "capabilityType": "CAPABILITY_TYPE_DIRECT",
       "packageDir": "github.com/nateships/rolle/internal/policy",
       "packageName": "policy"
     },
@@ -897,67 +918,67 @@
     },
     {
       "path": "github.com/AzureAD/microsoft-authentication-library-for-go",
-      "version": "v1.10.1"
+      "version": "v1.11.0"
     },
     {
       "path": "github.com/aws/aws-sdk-go-v2",
-      "version": "v1.47.3"
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/config",
-      "version": "v1.33.9"
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/credentials",
-      "version": "v1.20.9"
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/feature/ec2/imds",
-      "version": "v1.20.3"
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/internal/configsources",
-      "version": "v1.5.6"
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/internal/endpoints/v2",
-      "version": "v2.8.6"
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/internal/v4a",
-      "version": "v1.5.6"
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/service/eks",
-      "version": "v1.104.1"
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding",
-      "version": "v1.13.21"
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/service/internal/presigned-url",
-      "version": "v1.14.6"
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/service/signin",
-      "version": "v1.10.4"
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/service/sso",
-      "version": "v1.38.4"
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/service/ssooidc",
-      "version": "v1.43.4"
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/service/sts",
       "version": "v1.51.4"
     },
     {
+      "path": "github.com/aws/aws-sdk-go-v2/config",
+      "version": "v1.34.5"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/credentials",
+      "version": "v1.22.5"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/feature/ec2/imds",
+      "version": "v1.20.19"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/internal/configsources",
+      "version": "v1.5.22"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/internal/endpoints/v2",
+      "version": "v2.8.22"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/internal/v4a",
+      "version": "v1.5.22"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/service/eks",
+      "version": "v1.108.5"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding",
+      "version": "v1.13.34"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/service/internal/presigned-url",
+      "version": "v1.14.22"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/service/signin",
+      "version": "v1.16.5"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/service/sso",
+      "version": "v1.41.5"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/service/ssooidc",
+      "version": "v1.46.5"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/service/sts",
+      "version": "v1.57.5"
+    },
+    {
       "path": "github.com/aws/smithy-go",
-      "version": "v1.28.5"
+      "version": "v1.33.1"
     },
     {
       "path": "github.com/godbus/dbus/v5",
@@ -989,35 +1010,35 @@
     },
     {
       "path": "github.com/zalando/go-keyring",
-      "version": "v0.2.8"
+      "version": "v0.2.9"
     },
     {
-      "path": "go.yaml.in/yaml/v3",
-      "version": "v3.0.5"
+      "path": "go.yaml.in/yaml/v4",
+      "version": "v4.0.0"
     },
     {
       "path": "golang.org/x/oauth2",
-      "version": "v0.37.0"
+      "version": "v0.38.0"
     },
     {
       "path": "golang.org/x/sync",
-      "version": "v0.21.0"
+      "version": "v0.23.0"
     },
     {
       "path": "golang.org/x/sys",
-      "version": "v0.49.0"
+      "version": "v0.51.0"
     },
     {
       "path": "golang.org/x/term",
-      "version": "v0.47.0"
+      "version": "v0.49.0"
     },
     {
       "path": "gopkg.in/ini.v1",
-      "version": "v1.67.3"
+      "version": "v1.68.0"
     },
     {
       "path": "howett.net/plist",
-      "version": "v1.0.2-0.20250314012144-ee69052608d9"
+      "version": "v1.0.2-0.20260819222228-760f9a56c6a7"
     }
   ],
   "packageInfo": [
@@ -1104,12 +1125,6 @@
       "path": "github.com/aws/aws-sdk-go-v2/aws/protocol/query"
     },
     {
-      "path": "github.com/aws/aws-sdk-go-v2/aws/protocol/restjson"
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/aws/protocol/xml"
-    },
-    {
       "path": "github.com/aws/aws-sdk-go-v2/aws/ratelimit"
     },
     {
@@ -1180,6 +1195,12 @@
     },
     {
       "path": "github.com/aws/aws-sdk-go-v2/internal/context"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/internal/credentials"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/internal/credentials/nonrecoverable"
     },
     {
       "path": "github.com/aws/aws-sdk-go-v2/internal/endpoints"
@@ -1257,6 +1278,7 @@
       "ignoredFiles": [
         "request_snapshot_test.go",
         "response_snapshot_test.go",
+        "response_snapshot_update_test.go",
         "snapshot_test.go"
       ],
       "path": "github.com/aws/aws-sdk-go-v2/service/signin"
@@ -1265,12 +1287,16 @@
       "path": "github.com/aws/aws-sdk-go-v2/service/signin/internal/endpoints"
     },
     {
+      "path": "github.com/aws/aws-sdk-go-v2/service/signin/schemas"
+    },
+    {
       "path": "github.com/aws/aws-sdk-go-v2/service/signin/types"
     },
     {
       "ignoredFiles": [
         "request_snapshot_test.go",
         "response_snapshot_test.go",
+        "response_snapshot_update_test.go",
         "snapshot_test.go"
       ],
       "path": "github.com/aws/aws-sdk-go-v2/service/sso"
@@ -1279,12 +1305,16 @@
       "path": "github.com/aws/aws-sdk-go-v2/service/sso/internal/endpoints"
     },
     {
+      "path": "github.com/aws/aws-sdk-go-v2/service/sso/schemas"
+    },
+    {
       "path": "github.com/aws/aws-sdk-go-v2/service/sso/types"
     },
     {
       "ignoredFiles": [
         "request_snapshot_test.go",
         "response_snapshot_test.go",
+        "response_snapshot_update_test.go",
         "snapshot_test.go"
       ],
       "path": "github.com/aws/aws-sdk-go-v2/service/ssooidc"
@@ -1293,18 +1323,25 @@
       "path": "github.com/aws/aws-sdk-go-v2/service/ssooidc/internal/endpoints"
     },
     {
+      "path": "github.com/aws/aws-sdk-go-v2/service/ssooidc/schemas"
+    },
+    {
       "path": "github.com/aws/aws-sdk-go-v2/service/ssooidc/types"
     },
     {
       "ignoredFiles": [
         "request_snapshot_test.go",
         "response_snapshot_test.go",
+        "response_snapshot_update_test.go",
         "snapshot_test.go"
       ],
       "path": "github.com/aws/aws-sdk-go-v2/service/sts"
     },
     {
       "path": "github.com/aws/aws-sdk-go-v2/service/sts/internal/endpoints"
+    },
+    {
+      "path": "github.com/aws/aws-sdk-go-v2/service/sts/schemas"
     },
     {
       "path": "github.com/aws/aws-sdk-go-v2/service/sts/types"
@@ -1340,9 +1377,6 @@
       "path": "github.com/aws/smithy-go/encoding/json"
     },
     {
-      "path": "github.com/aws/smithy-go/encoding/xml"
-    },
-    {
       "path": "github.com/aws/smithy-go/endpoints"
     },
     {
@@ -1353,6 +1387,9 @@
     },
     {
       "path": "github.com/aws/smithy-go/eventstream"
+    },
+    {
+      "path": "github.com/aws/smithy-go/internal/bignum"
     },
     {
       "path": "github.com/aws/smithy-go/internal/eventstream"
@@ -1380,9 +1417,6 @@
         "generate.go"
       ],
       "path": "github.com/aws/smithy-go/middleware"
-    },
-    {
-      "path": "github.com/aws/smithy-go/prelude"
     },
     {
       "path": "github.com/aws/smithy-go/private/requestcompression"
@@ -1416,6 +1450,9 @@
       "path": "github.com/aws/smithy-go/transport/http/internal/io"
     },
     {
+      "path": "github.com/aws/smithy-go/transport/http/protocol/awsquery"
+    },
+    {
       "path": "github.com/aws/smithy-go/transport/http/protocol/internal/httpbinding"
     },
     {
@@ -1423,6 +1460,12 @@
     },
     {
       "path": "github.com/aws/smithy-go/transport/http/protocol/internal/json/internal/stdlib"
+    },
+    {
+      "path": "github.com/aws/smithy-go/transport/http/protocol/internal/query"
+    },
+    {
+      "path": "github.com/aws/smithy-go/transport/http/protocol/internal/xml"
     },
     {
       "path": "github.com/aws/smithy-go/transport/http/protocol/restjson1"
@@ -1468,6 +1511,9 @@
     },
     {
       "path": "github.com/nateships/rolle/cmd/rolle/cli"
+    },
+    {
+      "path": "github.com/nateships/rolle/internal/agentskill"
     },
     {
       "path": "github.com/nateships/rolle/internal/app"
@@ -1540,6 +1586,9 @@
       "path": "github.com/nateships/rolle/internal/workspace"
     },
     {
+      "path": "github.com/nateships/rolle/skills"
+    },
+    {
       "ignoredFiles": [
         "browser_darwin.go",
         "browser_freebsd.go",
@@ -1562,7 +1611,9 @@
     {
       "ignoredFiles": [
         "keyring_darwin.go",
-        "keyring_windows.go"
+        "keyring_darwin_test.go",
+        "keyring_windows.go",
+        "keyring_windows_test.go"
       ],
       "path": "github.com/zalando/go-keyring"
     },
@@ -1570,7 +1621,31 @@
       "path": "github.com/zalando/go-keyring/secret_service"
     },
     {
-      "path": "go.yaml.in/yaml/v3"
+      "path": "go.yaml.in/yaml/v4"
+    },
+    {
+      "path": "go.yaml.in/yaml/v4/internal/libyaml"
+    },
+    {
+      "path": "go.yaml.in/yaml/v4/internal/plugin"
+    },
+    {
+      "path": "go.yaml.in/yaml/v4/internal/plugin/mergekey"
+    },
+    {
+      "path": "go.yaml.in/yaml/v4/plugin/aliasdata"
+    },
+    {
+      "path": "go.yaml.in/yaml/v4/plugin/errorformat/v3"
+    },
+    {
+      "path": "go.yaml.in/yaml/v4/plugin/errorformat/v4"
+    },
+    {
+      "path": "go.yaml.in/yaml/v4/plugin/loaderlimits"
+    },
+    {
+      "path": "go.yaml.in/yaml/v4/plugin/mergekey"
     },
     {
       "path": "golang.org/x/oauth2"
@@ -1680,10 +1755,8 @@
         "syscall_internal_darwin_test.go",
         "syscall_internal_solaris_test.go",
         "syscall_linux_386.go",
-        "syscall_linux_alarm.go",
-        "syscall_linux_amd64.go",
-        "syscall_linux_amd64_gc.go",
         "syscall_linux_arm.go",
+        "syscall_linux_arm64.go",
         "syscall_linux_gc_386.go",
         "syscall_linux_gc_arm.go",
         "syscall_linux_gccgo_386.go",
@@ -1741,8 +1814,8 @@
         "zerrors_freebsd_arm64.go",
         "zerrors_freebsd_riscv64.go",
         "zerrors_linux_386.go",
-        "zerrors_linux_amd64.go",
         "zerrors_linux_arm.go",
+        "zerrors_linux_arm64.go",
         "zerrors_linux_loong64.go",
         "zerrors_linux_mips.go",
         "zerrors_linux_mips64.go",
@@ -1767,9 +1840,10 @@
         "zerrors_openbsd_riscv64.go",
         "zerrors_solaris_amd64.go",
         "zerrors_zos_s390x.go",
+        "zptrace_armnn_linux.go",
+        "zptrace_linux_arm64.go",
         "zptrace_mipsnn_linux.go",
         "zptrace_mipsnnle_linux.go",
-        "zptrace_x86_linux.go",
         "zsyscall_aix_ppc.go",
         "zsyscall_aix_ppc64.go",
         "zsyscall_aix_ppc64_gc.go",
@@ -1784,8 +1858,8 @@
         "zsyscall_freebsd_riscv64.go",
         "zsyscall_illumos_amd64.go",
         "zsyscall_linux_386.go",
-        "zsyscall_linux_amd64.go",
         "zsyscall_linux_arm.go",
+        "zsyscall_linux_arm64.go",
         "zsyscall_linux_loong64.go",
         "zsyscall_linux_mips.go",
         "zsyscall_linux_mips64.go",
@@ -1826,8 +1900,8 @@
         "zsysnum_freebsd_arm64.go",
         "zsysnum_freebsd_riscv64.go",
         "zsysnum_linux_386.go",
-        "zsysnum_linux_amd64.go",
         "zsysnum_linux_arm.go",
+        "zsysnum_linux_arm64.go",
         "zsysnum_linux_loong64.go",
         "zsysnum_linux_mips.go",
         "zsysnum_linux_mips64.go",
@@ -1862,8 +1936,8 @@
         "ztypes_freebsd_arm64.go",
         "ztypes_freebsd_riscv64.go",
         "ztypes_linux_386.go",
-        "ztypes_linux_amd64.go",
         "ztypes_linux_arm.go",
+        "ztypes_linux_arm64.go",
         "ztypes_linux_loong64.go",
         "ztypes_linux_mips.go",
         "ztypes_linux_mips64.go",
@@ -1896,8 +1970,8 @@
         "asm_bsd_ppc64.s",
         "asm_bsd_riscv64.s",
         "asm_linux_386.s",
-        "asm_linux_amd64.s",
         "asm_linux_arm.s",
+        "asm_linux_arm64.s",
         "asm_linux_loong64.s",
         "asm_linux_mips64x.s",
         "asm_linux_mipsx.s",

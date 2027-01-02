@@ -206,10 +206,8 @@ func main() {
 		if err := svc.ReconcileProfiles(); err != nil {
 			debug.Logf("app", "reconcile profiles: %v", err)
 		}
-		// An update replaced the app; bring the app's copies of the command and
-		// the agent skill along.
+		// An update replaced the app; bring the app's copy of the command along.
 		refreshCLI()
-		refreshAgentSkills()
 		// The app may have moved too. A login item that no longer points at
 		// this binary is written again; one that does is left alone.
 		if st.LoginItem && !loginItemBlocked() {

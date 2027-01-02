@@ -10,35 +10,6 @@ export interface AWSLoginInput {
 }
 
 /**
- * AgentSkill is one folder that coding agents read skills from, and the state
- * of the rolle skill in it.
- */
-export interface AgentSkill {
-    "id": string;
-
-    /**
-     * Agents names the agents that read the folder.
-     */
-    "agents": string[] | null;
-
-    /**
-     * Found names the ones with a configuration folder on this computer.
-     */
-    "found": string[] | null;
-
-    /**
-     * Path is the SKILL.md, with ~ for the home directory.
-     */
-    "path": string;
-
-    /**
-     * State is empty when the folder has no rolle skill, else "installed",
-     * "external", or "edited". The app changes only an installed one.
-     */
-    "state"?: string;
-}
-
-/**
  * AppInfo describes this build and where it keeps its files.
  */
 export interface AppInfo {

@@ -12,7 +12,7 @@ const claude: AgentSkill = {
   path: "~/.claude/skills/rolle/SKILL.md",
 };
 const shared: AgentSkill = {
-  id: "shared",
+  id: "agents",
   agents: ["Codex", "Cursor", "OpenCode"],
   found: [],
   path: "~/.agents/skills/rolle/SKILL.md",
@@ -54,7 +54,7 @@ describe("AgentSetup", () => {
     await user.click(screen.getByRole("checkbox", { name: "Claude Code" }));
     await user.click(screen.getByRole("checkbox", { name: "Codex, Cursor, OpenCode" }));
     await user.click(screen.getByRole("button", { name: "Set up" }));
-    await waitFor(() => expect(install).toHaveBeenCalledWith(["shared"]));
+    await waitFor(() => expect(install).toHaveBeenCalledWith(["agents"]));
   });
 
   it("removes what rolle installed", async () => {
@@ -67,12 +67,11 @@ describe("AgentSetup", () => {
 
   it("leaves a skill alone that is not its own copy", async () => {
     await open([
-      { ...claude, state: "external" },
-      { ...shared, state: "edited" },
+      { ...claude, state: "other" },
+      { ...shared, state: "installed" },
     ]);
     expect(screen.getByText(/Installed another way/)).toBeInTheDocument();
-    expect(screen.getByText(/Edited after rolle installed it/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Remove from/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove from Claude Code" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Set up" })).not.toBeInTheDocument();
   });
 

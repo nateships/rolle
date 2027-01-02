@@ -167,7 +167,7 @@ const creds: Credentials = {
 
 let cliInstalled = new URLSearchParams(location.search).get("cli") === "installed";
 // The agent skill. ?agents=none previews a computer without agents, and
-// ?agents=external or ?agents=edited a Claude Code skill that rolle leaves alone.
+// ?agents=other a Claude Code skill that rolle leaves alone.
 const agentsMode = new URLSearchParams(location.search).get("agents");
 const agentFolders = [
   {
@@ -175,10 +175,10 @@ const agentFolders = [
     agents: ["Claude Code"],
     found: agentsMode === "none" ? [] : ["Claude Code"],
     path: "~/.claude/skills/rolle/SKILL.md",
-    state: agentsMode === "external" || agentsMode === "edited" ? agentsMode : "",
+    state: agentsMode === "other" ? "other" : "",
   },
   {
-    id: "shared",
+    id: "agents",
     agents: ["Codex", "Cursor", "Gemini CLI", "GitHub Copilot", "OpenCode"],
     found: agentsMode === "none" ? [] : ["Codex", "Cursor"],
     path: "~/.agents/skills/rolle/SKILL.md",

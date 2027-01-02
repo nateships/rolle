@@ -20,8 +20,7 @@ export function AgentSetup() {
           <DialogHeader>
             <DialogTitle>Set up coding agents</DialogTitle>
             <DialogDescription>
-              Adds a skill file that teaches your agents to start rolle sessions and keep them alive. It updates with
-              rolle.
+              Adds a short skill that teaches your agents to start rolle sessions and keep them alive.
             </DialogDescription>
           </DialogHeader>
           <AgentFolders />
@@ -99,14 +98,9 @@ function AgentFolders() {
                   {!found.length && (
                     <span className="block text-[11px] text-muted-foreground">Not found on this computer.</span>
                   )}
-                  {f.state === "external" && (
+                  {f.state === "other" && (
                     <span className="block text-[11px] text-muted-foreground">
-                      Installed another way. rolle does not update or remove it.
-                    </span>
-                  )}
-                  {f.state === "edited" && (
-                    <span className="block text-[11px] text-muted-foreground">
-                      Edited after rolle installed it. rolle does not update or remove it.
+                      Installed another way. rolle does not change it.
                     </span>
                   )}
                 </span>
@@ -132,6 +126,10 @@ function AgentFolders() {
           );
         })}
       </div>
+      <p className="text-xs text-muted-foreground">
+        Moved Claude Code with <code className="font-mono text-[11px]">CLAUDE_CONFIG_DIR</code>? Run{" "}
+        <code className="font-mono text-[11px]">rolle skill install</code> in a terminal instead.
+      </p>
       <CommandLineInstall prompt="Agents need the rolle command." />
       {folders.some((f) => !f.state) && (
         <div className="flex justify-end">

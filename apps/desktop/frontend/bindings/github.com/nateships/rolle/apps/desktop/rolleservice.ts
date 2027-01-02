@@ -12,6 +12,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as agentskill$0 from "../../internal/agentskill/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as app$0 from "../../internal/app/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -81,9 +84,10 @@ export function AddTag(tag: core$0.Tag): $CancellablePromise<void> {
 }
 
 /**
- * AgentSkills reports the folders that coding agents read skills from.
+ * AgentSkills reports the folders that coding agents read skills from, with ~
+ * for the home directory.
  */
-export function AgentSkills(): $CancellablePromise<$models.AgentSkill[] | null> {
+export function AgentSkills(): $CancellablePromise<agentskill$0.Folder[] | null> {
     return $Call.ByID(1270437854);
 }
 
@@ -225,7 +229,7 @@ export function Info(): $CancellablePromise<$models.AppInfo> {
 }
 
 /**
- * InstallAgentSkills writes the rolle skill to the folders with these IDs.
+ * InstallAgentSkills adds the rolle skill to the folders with these IDs.
  */
 export function InstallAgentSkills(ids: string[] | null): $CancellablePromise<void> {
     return $Call.ByID(2349966329, ids);
@@ -323,7 +327,7 @@ export function Relaunch(demo: boolean): $CancellablePromise<void> {
 }
 
 /**
- * RemoveAgentSkill deletes the skill that InstallAgentSkills wrote.
+ * RemoveAgentSkill deletes the rolle skill from the folder with this ID.
  */
 export function RemoveAgentSkill(id: string): $CancellablePromise<void> {
     return $Call.ByID(4051849277, id);

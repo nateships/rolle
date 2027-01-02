@@ -50,7 +50,6 @@ export type {
   Tag,
 } from "../../bindings/github.com/nateships/rolle/internal/core";
 export type {
-  AgentSkill,
   AppInfo,
   CLIStatus,
   DeviceLogin,
@@ -58,6 +57,7 @@ export type {
   OwnershipOffer,
   UpdateInfo,
 } from "../../bindings/github.com/nateships/rolle/apps/desktop";
+export type { Folder as AgentSkill } from "../../bindings/github.com/nateships/rolle/internal/agentskill";
 export { Kind, Status, Cloud } from "../../bindings/github.com/nateships/rolle/internal/core";
 
 // The event names come from the Go side through the generated bindings.
