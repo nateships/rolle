@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/nateships/rolle/compare/v0.24.0...v0.25.0) (2027-01-02)
+
+
+### Features
+
+* **desktop:** offer the agent skill in onboarding ([#649](https://github.com/nateships/rolle/issues/649)) ([ab5d61b](https://github.com/nateships/rolle/commit/ab5d61b4e3e7c8729c21ad9b43b5c06f479df224))
+
 ## [0.24.0](https://github.com/nateships/rolle/compare/v0.23.1...v0.24.0) (2027-01-02)
 
 
