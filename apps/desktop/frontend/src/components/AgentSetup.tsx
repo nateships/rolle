@@ -1,21 +1,26 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bot, Check, Loader2 } from "lucide-react";
+import { Bot, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { CommandLineInstall } from "@/components/CommandLine";
+import { CommandLineInstall, InstalledMark, SetupRow } from "@/components/CommandLine";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api, errorMessage, type AgentSkill } from "@/lib/api";
 
 /** The button that opens the dialog for the agent skill. */
-export function AgentSetup() {
+export function AgentSetup({ onClose }: { onClose?: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button size="sm" variant="secondary" className="gap-1.5" onClick={() => setOpen(true)}>
         <Bot className="size-3.5" /> Set up agents
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(o) => {
+          setOpen(o);
+          if (!o) onClose?.();
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Set up coding agents</DialogTitle>
@@ -30,118 +35,89 @@ export function AgentSetup() {
   );
 }
 
-/** The folders agents read skills from, with what was found checked. */
+/** The command and the folders agents read skills from, each with its own action. */
 function AgentFolders() {
   const [folders, setFolders] = useState<AgentSkill[] | null>(null);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
+  // The folder that is being changed.
+  const [busy, setBusy] = useState("");
 
   const load = useCallback(
     () =>
       api
         .AgentSkills()
-        .then((all) => {
-          const next = all ?? [];
-          setFolders(next);
-          return next;
-        })
-        .catch((e) => {
-          toast.error(errorMessage(e));
-          return [];
-        }),
+        .then((all) => setFolders(all ?? []))
+        .catch((e) => void toast.error(errorMessage(e))),
     [],
   );
-  useEffect(() => {
-    void load().then((all) => setPicked(all.filter((f) => !f.state && f.found?.length).map((f) => f.id)));
-  }, [load]);
+  useEffect(() => void load(), [load]);
 
-  async function run(action: () => Promise<unknown>, done: string) {
-    setBusy(true);
+  async function run(id: string, action: () => Promise<unknown>, done: string) {
+    setBusy(id);
     try {
       await action();
       toast.success(done);
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
-      // A failed install can have written one of the folders.
-      const all = await load();
-      setPicked((ids) => ids.filter((id) => all.some((f) => f.id === id && !f.state)));
-      setBusy(false);
+      await load();
+      setBusy("");
     }
   }
 
-  if (!folders) return <div className="h-40" aria-busy="true" />;
+  if (!folders) return <div className="h-48" aria-busy="true" />;
 
   return (
     <>
       <div className="divide-y rounded-lg border">
+        <CommandLineInstall row />
         {folders.map((f) => {
           const found = f.found ?? [];
           const names = (found.length ? found : (f.agents ?? [])).join(", ");
+          const spinner = busy === f.id && <Loader2 className="size-3.5 animate-spin" />;
           return (
-            <div key={f.id} className="flex items-center gap-3 p-3">
-              <label className="flex min-w-0 flex-1 items-start gap-3">
-                {!f.state && (
-                  <Checkbox
-                    className="mt-0.5"
-                    aria-label={names}
-                    checked={picked.includes(f.id)}
-                    disabled={busy}
-                    onCheckedChange={(on) =>
-                      setPicked((ids) => (on === true ? [...ids, f.id] : ids.filter((id) => id !== f.id)))
-                    }
-                  />
-                )}
-                <span className="min-w-0">
-                  <span className="block font-medium">{names}</span>
-                  <span className="block font-mono text-[11px] break-all text-muted-foreground">{f.path}</span>
-                  {!found.length && (
-                    <span className="block text-[11px] text-muted-foreground">Not found on this computer.</span>
-                  )}
-                  {f.state === "other" && (
-                    <span className="block text-[11px] text-muted-foreground">
-                      Installed another way. rolle does not change it.
-                    </span>
-                  )}
-                </span>
-              </label>
-              {f.state && (
-                <span className="flex shrink-0 items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
-                  <Check className="size-3.5" /> Installed
-                </span>
-              )}
+            <SetupRow
+              key={f.id}
+              label={names}
+              hint={
+                <>
+                  <p className="font-mono text-[11px] break-all">{f.path}</p>
+                  {!found.length && <p>Not found on this computer.</p>}
+                  {f.state === "other" && <p>Installed another way. rolle does not change it.</p>}
+                </>
+              }
+            >
+              {f.state && <InstalledMark />}
               {f.state === "installed" && (
                 <Button
                   size="sm"
                   variant="ghost"
                   className="h-7"
                   aria-label={`Remove from ${names}`}
-                  disabled={busy}
-                  onClick={() => void run(() => api.RemoveAgentSkill(f.id), "Agent skill removed")}
+                  disabled={!!busy}
+                  onClick={() => void run(f.id, () => api.RemoveAgentSkill(f.id), "Agent skill removed")}
                 >
-                  Remove
+                  {spinner} Remove
                 </Button>
               )}
-            </div>
+              {!f.state && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  aria-label={`Install for ${names}`}
+                  disabled={!!busy}
+                  onClick={() => void run(f.id, () => api.InstallAgentSkills([f.id]), "Agent skill installed")}
+                >
+                  {spinner} Install
+                </Button>
+              )}
+            </SetupRow>
           );
         })}
       </div>
-      <p className="text-xs text-muted-foreground">
-        Moved Claude Code with <code className="font-mono text-[11px]">CLAUDE_CONFIG_DIR</code>? Run{" "}
-        <code className="font-mono text-[11px]">rolle skill install</code> in a terminal instead.
+      <p className="text-[11px] text-muted-foreground">
+        Using <code className="font-mono">CLAUDE_CONFIG_DIR</code>? Run{" "}
+        <code className="font-mono">rolle skill install</code> in a terminal.
       </p>
-      <CommandLineInstall prompt="Agents need the rolle command." />
-      {folders.some((f) => !f.state) && (
-        <div className="flex justify-end">
-          <Button
-            className="gap-1.5"
-            disabled={busy || picked.length === 0}
-            onClick={() => void run(() => api.InstallAgentSkills(picked), "Agents set up")}
-          >
-            {busy && <Loader2 className="size-4 animate-spin" />} Set up
-          </Button>
-        </div>
-      )}
     </>
   );
 }

@@ -35,25 +35,21 @@ describe("AgentSetup", () => {
     install = vi.spyOn(api, "InstallAgentSkills").mockResolvedValue();
   });
 
-  it("checks the agents it found and writes nothing before Set up", async () => {
+  it("writes nothing on open, then installs only the chosen row", async () => {
     const user = await open([claude, shared], [{ ...claude, state: "installed" }, shared]);
-    expect(screen.getByRole("checkbox", { name: "Claude Code" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Codex, Cursor, OpenCode" })).not.toBeChecked();
-    expect(screen.getByText("Not found on this computer.")).toBeInTheDocument();
     expect(install).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Set up" }));
+    await user.click(screen.getByRole("button", { name: "Install for Claude Code" }));
     await waitFor(() => expect(install).toHaveBeenCalledWith(["claude"]));
     expect(await screen.findByRole("button", { name: "Remove from Claude Code" })).toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: "Claude Code" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Set up" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Install for Claude Code" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Install for Codex, Cursor, OpenCode" })).toBeEnabled();
   });
 
-  it("installs for an agent it did not find when the user picks it", async () => {
+  it("still offers agents it did not find", async () => {
     const user = await open([claude, shared]);
-    await user.click(screen.getByRole("checkbox", { name: "Claude Code" }));
-    await user.click(screen.getByRole("checkbox", { name: "Codex, Cursor, OpenCode" }));
-    await user.click(screen.getByRole("button", { name: "Set up" }));
+    expect(screen.getByText("Not found on this computer.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Install for Codex, Cursor, OpenCode" }));
     await waitFor(() => expect(install).toHaveBeenCalledWith(["agents"]));
   });
 
@@ -62,7 +58,7 @@ describe("AgentSetup", () => {
     const user = await open([{ ...claude, state: "installed" }, shared], [claude, shared]);
     await user.click(screen.getByRole("button", { name: "Remove from Claude Code" }));
     await waitFor(() => expect(remove).toHaveBeenCalledWith("claude"));
-    expect(await screen.findByRole("checkbox", { name: "Claude Code" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Install for Claude Code" })).toBeInTheDocument();
   });
 
   it("leaves a skill alone that is not its own copy", async () => {
@@ -72,25 +68,26 @@ describe("AgentSetup", () => {
     ]);
     expect(screen.getByText(/Installed another way/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remove from Claude Code" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Set up" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Install for/ })).not.toBeInTheDocument();
   });
 
-  it("offers the command only while it is missing", async () => {
+  it("installs the missing command from the same list", async () => {
     const status = vi.spyOn(api, "CLIStatus").mockResolvedValueOnce({ installed: false });
     status.mockResolvedValue({ installed: true, path: "/usr/local/bin/rolle" });
     vi.spyOn(api, "InstallCLI").mockResolvedValue({ installed: true });
     const user = await open([claude, shared]);
-    expect(await screen.findByText("Agents need the rolle command.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Install command" }));
-    await waitFor(() => expect(screen.queryByText("Agents need the rolle command.")).not.toBeInTheDocument());
+    await user.click(await screen.findByRole("button", { name: "Install command" }));
+    expect(await screen.findByText("Installed")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Install command" })).not.toBeInTheDocument();
   });
 
-  it("reports a failed install and keeps the choice", async () => {
+  it("reports a failed install and lets the user try again", async () => {
     install.mockRejectedValue(new Error("permission denied"));
     const error = vi.spyOn(toast, "error");
     const user = await open([claude, shared]);
-    await user.click(screen.getByRole("button", { name: "Set up" }));
+    const button = screen.getByRole("button", { name: "Install for Claude Code" });
+    await user.click(button);
     await waitFor(() => expect(error).toHaveBeenCalledWith("permission denied"));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Set up" })).toBeEnabled());
+    await waitFor(() => expect(button).toBeEnabled());
   });
 });

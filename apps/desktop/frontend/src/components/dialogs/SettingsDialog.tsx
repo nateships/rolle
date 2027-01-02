@@ -84,6 +84,8 @@ export function SettingsDialog({ open, tab, onClose }: { open: boolean; tab?: st
     const id = setTimeout(() => setJustSaved(false), 1500);
     return () => clearTimeout(id);
   }, [justSaved]);
+  // The agent dialog can install the command too, so its row reads the status again.
+  const [cliCheck, setCliCheck] = useState(0);
   const [confirmReset, setConfirmReset] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [checkFailed, setCheckFailed] = useState(false);
@@ -305,10 +307,10 @@ export function SettingsDialog({ open, tab, onClose }: { open: boolean; tab?: st
                 />
               </Row>
               <Row label="Command line" hint="The rolle command ships inside the app. Link it into /usr/local/bin.">
-                <CommandLineInstall compact />
+                <CommandLineInstall key={cliCheck} compact />
               </Row>
               <Row label="Coding agents" hint="Teach Claude Code, Codex, Cursor, and others to use rolle.">
-                <AgentSetup />
+                <AgentSetup onClose={() => setCliCheck((n) => n + 1)} />
               </Row>
             </TabsContent>
 

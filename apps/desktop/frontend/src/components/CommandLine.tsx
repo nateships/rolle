@@ -1,9 +1,30 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Check, Loader2, TerminalSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api, errorMessage, type CLIStatus } from "@/lib/api";
 import { cn } from "@/lib/utils";
+
+/** What to install on the left, its state or action on the right. */
+export function SetupRow({ label, hint, children }: { label: string; hint: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 p-3">
+      <div className="min-w-0">
+        <p className="text-sm font-medium">{label}</p>
+        <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">{children}</div>
+    </div>
+  );
+}
+
+export function InstalledMark() {
+  return (
+    <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
+      <Check className="size-3.5" /> Installed
+    </span>
+  );
+}
 
 /**
  * Status and install control for the rolle command that ships inside the app.
@@ -11,12 +32,12 @@ import { cn } from "@/lib/utils";
  */
 export function CommandLineInstall({
   compact = false,
-  prompt,
+  row = false,
   className,
 }: {
   compact?: boolean;
-  /** Says why the command is needed. With it, one line shows, and only while the command is missing or outdated. */
-  prompt?: string;
+  /** A row of the agent setup list. */
+  row?: boolean;
   className?: string;
 }) {
   const [status, setStatus] = useState<CLIStatus | null>(null);
@@ -64,23 +85,37 @@ export function CommandLineInstall({
     </Button>
   );
 
-  if (prompt) {
-    return ready ? null : (
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-xs text-muted-foreground">
-          {status.reason === "move" ? "Move rolle to Applications first." : status.note || prompt}
-        </p>
-        {installButton}
-      </div>
+  if (row) {
+    return (
+      <SetupRow
+        label="rolle command"
+        hint={
+          status.reason === "move"
+            ? "Move rolle to Applications first."
+            : status.note || "Your agents use it to start sessions."
+        }
+      >
+        {ready ? (
+          <InstalledMark />
+        ) : (
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-label={actionLabel}
+            onClick={install}
+            disabled={busy || status.reason === "move"}
+          >
+            {busy && <Loader2 className="size-3.5 animate-spin" />} {outdated ? "Update" : "Install"}
+          </Button>
+        )}
+      </SetupRow>
     );
   }
 
   if (compact) {
     return ready ? (
       <div className={cn("flex items-center gap-2 text-xs", className)}>
-        <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-          <Check className="size-3.5" /> Installed
-        </span>
+        <InstalledMark />
         {!external && (
           <Button size="sm" variant="ghost" className="h-7" onClick={remove} disabled={busy}>
             Remove

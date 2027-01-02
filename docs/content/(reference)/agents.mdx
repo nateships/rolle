@@ -51,7 +51,7 @@ Integrations report `signedIn`, and for AWS the token `expires`. No shape carrie
 
 The [agent skill](https://github.com/nateships/rolle/blob/main/skills/rolle/SKILL.md) tells an agent when to use rolle and to run `rolle skill` first. That command prints how to pick a session, start it, keep it alive, and ask you when a sign-in is needed. The instructions are part of the command, so they always match your version of rolle. Agents that support [Agent Skills](https://agentskills.io) load the skill when a task needs cloud access.
 
-In the desktop app, choose **Settings → General → Set up agents**. It checks the agents it finds and writes nothing until you choose **Set up**. From a terminal:
+In the desktop app, choose **Settings → General → Set up agents**. Then choose **Install** next to each agent you use. From a terminal:
 
 ```sh
 rolle skill install          # the agents on this computer
